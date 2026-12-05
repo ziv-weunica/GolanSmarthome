@@ -1,0 +1,6 @@
+html,body{margin:0;height:100%;background:#0b0a09;overflow:hidden}
+*{box-sizing:border-box}
+a{color:#f0a04b;text-decoration:none}a:hover{color:#f6c38a}
+button{font:inherit;color:inherit;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none}
+.hov:hover{background:#28231f !important}

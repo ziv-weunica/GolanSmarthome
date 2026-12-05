@@ -1,0 +1,79 @@
+import React from 'react';
+import { useHome } from '../store.jsx';
+import { APPS, CHANNELS, STATIONS, AMBER } from '../data.js';
+import { Range, Tabs, chip, mono, serif, sel } from '../ui.jsx';
+
+export function npInfo(np) {
+  if (np.kind === 'radio') { const r = STATIONS.find((x) => x.id === np.id) || STATIONS[0]; return { kind: 'רדיו · ' + r.freq, title: r.name, sub: r.genre }; }
+  if (np.kind === 'tv') { const c = CHANNELS.find((x) => x.id === np.id) || CHANNELS[0]; return { kind: 'טלוויזיה · ערוץ ' + c.num, title: c.name, sub: 'שידור חי · טלוויזיה בסלון' }; }
+  const a = APPS.find((x) => x.id === np.id) || APPS[0]; return { kind: 'סטרימינג', title: a.name, sub: 'ממשיכים לצפות · טלוויזיה בסלון' };
+}
+const round = { borderRadius: '50%', border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+
+export default function Media() {
+  const { s, A } = useHome();
+  const info = npInfo(s.np);
+  const play = (kind, id) => { A.set({ np: { kind, id }, playing: true }); A.media('media_play'); };
+  const step = (d) => {
+    const list = s.np.kind === 'radio' ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
+    const i = list.findIndex((x) => x.id === s.np.id);
+    play(s.np.kind, list[(i + d + list.length) % list.length].id);
+    A.media(d > 0 ? 'media_next_track' : 'media_previous_track');
+  };
+  const item = (on) => { const c = sel(on); return { border: `1px solid ${c.border}`, background: c.bg, cursor: 'pointer' }; };
+  return (
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
+      <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+        <img src="/assets/family-sunset.jpeg" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
+        <div style={{ position: 'relative', padding: 28, display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{s.playing ? 'מתנגן עכשיו · ' : 'מושהה · '}{info.kind}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 44, lineHeight: 1.05 }}>{info.title}</h2><span style={{ fontSize: 16, color: '#e9dfd3' }}>{info.sub}</span></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <button onClick={() => step(-1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-10-7z" /></svg></button>
+            <button onClick={() => A.setPlaying(!s.playing)} style={{ width: 72, height: 72, borderRadius: '50%', border: 0, background: AMBER, color: '#14110f', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d={s.playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg></button>
+            <button onClick={() => step(1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10-7z" /></svg></button>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, marginRight: 10 }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6" /></svg>
+              <div style={{ position: 'relative', flex: 1, height: 8, borderRadius: 4, background: 'rgba(255,240,225,.2)' }}>
+                <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: s.volume + '%', borderRadius: 4, background: '#f4ede4' }} />
+                <Range value={s.volume} onChange={A.setVolume} />
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {Object.keys(s.zones).map((z) => { const c = chip(s.zones[z]); return <button key={z} onClick={() => A.set({ zones: { ...s.zones, [z]: !s.zones[z] } })} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, cursor: 'pointer' }}>{z}</button>; })}
+          </div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
+        <Tabs tabs={[['tv', 'טלוויזיה'], ['radio', 'רדיו']]} value={s.mediaTab} onChange={(v) => A.set({ mediaTab: v })} />
+        {s.mediaTab === 'tv' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span style={{ fontSize: 14, color: '#a89c8f' }}>ערוצים בשידור חי</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+              {CHANNELS.map((c) => (
+                <button key={c.id} onClick={() => play('tv', c.id)} style={{ ...item(s.np.kind === 'tv' && s.np.id === c.id), height: 92, borderRadius: 18, padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <span style={{ fontFamily: mono, fontSize: 13, color: '#a89c8f' }}>{c.num}</span><span style={{ fontSize: 18, fontWeight: 500 }}>{c.name}</span>
+                </button>))}
+            </div>
+            <span style={{ fontSize: 14, color: '#a89c8f', marginTop: 6 }}>אפליקציות סטרימינג</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
+              {APPS.map((a) => (
+                <button key={a.id} onClick={() => play('app', a.id)} style={{ ...item(s.np.kind === 'app' && s.np.id === a.id), height: 84, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600, letterSpacing: '.02em', direction: 'ltr' }}>{a.name}</button>))}
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {STATIONS.map((r) => (
+              <button key={r.id} onClick={() => play('radio', r.id)} style={{ ...item(s.np.kind === 'radio' && s.np.id === r.id), height: 72, borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 16, textAlign: 'right' }}>
+                <span style={{ width: 44, height: 44, borderRadius: 12, background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>{r.name[0]}</span>
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{r.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{r.genre}</span></span>
+                <span style={{ fontFamily: mono, fontSize: 14, color: '#d9cfc4', direction: 'ltr' }}>{r.freq}</span>
+              </button>))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
