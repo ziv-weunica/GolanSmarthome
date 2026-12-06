@@ -15,6 +15,16 @@ Home Assistant must allow the app's origin (`http: cors_allowed_origins`).
 - The radio never starts by itself when the app opens; it plays only after a tap on a station / play, or a scene (e.g. ערב).
 - TV channels and apps still go to the Home Assistant media player.
 
+## Spotify
+Media → ספוטיפיי lists your playlists; a tap plays one on the tablet (through its speaker or the Bluetooth speaker paired to it). The app is a remote: Spotify itself plays in the Spotify app on the tablet (Spotify Connect), controlled through Home Assistant's Spotify integration. Needs Spotify Premium.
+1. Spotify developer dashboard (developer.spotify.com/dashboard) → Create app: redirect URI `https://my.home-assistant.io/redirect/oauth`, API "Web API". Copy the Client ID and Client secret.
+2. Home Assistant → Settings → Devices & services → Add integration → Spotify: enter the Client ID/secret, log in to Spotify and allow access. This creates `media_player.spotify_<name>`.
+3. On the tablet: install the Spotify app and log in with the same account. In Android settings set Spotify's battery usage to "Unrestricted", so it stays available as a Spotify Connect device while the home app is in front.
+4. In the app: Settings → Home Assistant card → enter the Spotify entity and pick the tablet's name from the device list (as Spotify shows it).
+- Before playing, the app moves Spotify to that device. If Spotify isn't listed there (HA refreshes Spotify's device list only every 5 minutes), the app reloads the Spotify integration once to refresh it; if the device still isn't there it shows a message instead of playing on another device.
+- Starting radio, TV or an app pauses Spotify. Scenes that stop media (יציאה מהבית, לילה טוב) pause it too.
+- On the Mac test app, pick the Mac's own Spotify app as the device to hear it there (the setting is separate per install).
+
 ## Tablet kiosk mode
 - On automatically inside the Android APK; in a browser add `?kiosk` to the URL (e.g. `https://ziv-weunica.github.io/GolanSmarthome/?kiosk`).
 - The device frame disappears: the 1280×800 screen fills the display, scaled up or down to fit.

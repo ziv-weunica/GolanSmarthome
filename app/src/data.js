@@ -75,5 +75,5 @@ export const DEFAULTS = {
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
   prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true },
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
-  ha: { url: '', token: '', mediaEntity: '', alarmEntity: '' },
+  ha: { url: '', token: '', mediaEntity: '', alarmEntity: '', spotifyEntity: '', spotifyDevice: '' },
 };
