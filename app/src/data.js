@@ -15,12 +15,13 @@ export const NAV = [
   { id: 'settings', label: 'הגדרות', title: 'הגדרות', d: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4' },
 ];
 export const STATIONS = [
-  { id: 'glz', name: 'גלגלצ', freq: '91.8 FM', genre: 'פופ ולהיטים' },
-  { id: 'kan88', name: 'כאן 88', freq: '88.0 FM', genre: 'מוזיקה אלטרנטיבית' },
-  { id: 'eco', name: 'eco99fm', freq: '99.0 FM', genre: 'מוזיקה ותוכן' },
-  { id: '103', name: '103FM', freq: '103.0 FM', genre: 'אקטואליה ושיחות' },
-  { id: 'tla', name: 'רדיו תל אביב', freq: '102.0 FM', genre: 'מוזיקה ובידור' },
-  { id: 'gimel', name: 'כאן גימל', freq: '97.8 FM', genre: 'מוזיקה ישראלית' },
+  // `url`: live internet stream, played on the tablet's own speaker (checked Dec 2026).
+  { id: 'glz', name: 'גלגלצ', freq: '91.8 FM', genre: 'פופ ולהיטים', url: 'https://glzwizzlv.bynetcdn.com/glglz_mp3' },
+  { id: 'kan88', name: 'כאן 88', freq: '88.0 FM', genre: 'מוזיקה אלטרנטיבית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_88.mp3' },
+  { id: 'eco', name: 'eco99fm', freq: '99.0 FM', genre: 'מוזיקה ותוכן', url: 'https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio' },
+  { id: '103', name: '103FM', freq: '103.0 FM', genre: 'אקטואליה ושיחות', url: 'https://cdn.cybercdn.live/103FM/Live/icecast.audio' },
+  { id: 'tla', name: 'רדיו תל אביב', freq: '102.0 FM', genre: 'מוזיקה ובידור', url: 'https://102.livecdn.biz/102fm_aac' },
+  { id: 'gimel', name: 'כאן גימל', freq: '97.8 FM', genre: 'מוזיקה ישראלית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_GIMMEL.mp3' },
 ];
 export const CHANNELS = [
   { id: 'c11', num: '11', name: 'כאן 11' }, { id: 'c12', num: '12', name: 'קשת 12' }, { id: 'c13', num: '13', name: 'רשת 13' },

@@ -10,6 +10,11 @@ Settings → ניהול התקנים: set each light / shade / camera `entity_id
 With no URL/token the app runs on local mock state. Config is stored in localStorage (the token too, so use a dedicated token).
 Home Assistant must allow the app's origin (`http: cors_allowed_origins`).
 
+## Radio
+- Radio stations stream live on the tablet's own speaker (not through Home Assistant). Stream URLs are in `app/src/data.js` → `STATIONS` (`url`).
+- The radio never starts by itself when the app opens; it plays only after a tap on a station / play, or a scene (e.g. ערב).
+- TV channels and apps still go to the Home Assistant media player.
+
 ## Tablet kiosk mode
 - On automatically inside the Android APK; in a browser add `?kiosk` to the URL (e.g. `https://ziv-weunica.github.io/GolanSmarthome/?kiosk`).
 - The device frame disappears: the 1280×800 screen fills the display, scaled up or down to fit.

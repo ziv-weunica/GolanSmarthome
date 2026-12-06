@@ -11,15 +11,20 @@ export function npInfo(np) {
 const round = { borderRadius: '50%', border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
 export default function Media() {
-  const { s, A } = useHome();
+  const { s, A, radio } = useHome();
   const info = npInfo(s.np);
-  const play = (kind, id) => { A.set({ np: { kind, id }, playing: true }); A.media('media_play'); };
+  const isRadio = s.np.kind === 'radio';
+  // Radio streams on the tablet's speaker (see store.jsx); TV and apps go to the HA media player.
+  const play = (kind, id) => { A.set({ np: { kind, id }, playing: true }); if (kind !== 'radio') A.media('media_play'); };
   const step = (d) => {
-    const list = s.np.kind === 'radio' ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
+    const list = isRadio ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
     const i = list.findIndex((x) => x.id === s.np.id);
     play(s.np.kind, list[(i + d + list.length) % list.length].id);
-    A.media(d > 0 ? 'media_next_track' : 'media_previous_track');
+    if (!isRadio) A.media(d > 0 ? 'media_next_track' : 'media_previous_track');
   };
+  const stateLabel = isRadio && radio === 'error' ? 'השידור לא זמין · '
+    : isRadio && s.playing && radio === 'loading' ? 'מתחבר לשידור… · '
+    : s.playing ? 'מתנגן עכשיו · ' : 'מושהה · ';
   const item = (on) => { const c = sel(on); return { border: `1px solid ${c.border}`, background: c.bg, cursor: 'pointer' }; };
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
@@ -27,7 +32,7 @@ export default function Media() {
         <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
         <div style={{ position: 'relative', padding: 28, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{s.playing ? 'מתנגן עכשיו · ' : 'מושהה · '}{info.kind}</span>
+          <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{stateLabel}{info.kind}</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 44, lineHeight: 1.05 }}>{info.title}</h2><span style={{ fontSize: 16, color: '#e9dfd3' }}>{info.sub}</span></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <button onClick={() => step(-1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-10-7z" /></svg></button>
@@ -42,7 +47,9 @@ export default function Media() {
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {Object.keys(s.zones).map((z) => { const c = chip(s.zones[z]); return <button key={z} onClick={() => A.set({ zones: { ...s.zones, [z]: !s.zones[z] } })} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, cursor: 'pointer' }}>{z}</button>; })}
+            {isRadio
+              ? (() => { const c = chip(true); return <span style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, display: 'inline-flex', alignItems: 'center' }}>רמקול הטאבלט</span>; })()
+              : Object.keys(s.zones).map((z) => { const c = chip(s.zones[z]); return <button key={z} onClick={() => A.set({ zones: { ...s.zones, [z]: !s.zones[z] } })} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, cursor: 'pointer' }}>{z}</button>; })}
           </div>
         </div>
       </div>

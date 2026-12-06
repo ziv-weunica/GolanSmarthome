@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { DEFAULTS } from './data.js';
+import { DEFAULTS, STATIONS } from './data.js';
 import { HA } from './ha.js';
 
 const KEY = 'golan-smart-home/v1';
@@ -45,12 +45,47 @@ export function HomeProvider({ children }) {
         const c = s.cams.find((x) => x.entity === id);
         if (c && at.entity_picture) setLiveCams((m) => ({ ...m, [id]: url.replace(/\/+$/, '') + at.entity_picture }));
         if (id === s.ha.alarmEntity) dispatch({ t: 'set', p: { armed: e.state.startsWith('armed') || e.state === 'triggered' } });
-        if (id === s.ha.mediaEntity) dispatch({ t: 'set', p: { playing: e.state === 'playing', ...(at.volume_level != null ? { volume: Math.round(at.volume_level * 100) } : {}) } });
+        // Radio plays on the tablet itself, so the HA media player must not pause/resume it.
+        if (id === s.ha.mediaEntity && s.np.kind !== 'radio') dispatch({ t: 'set', p: { playing: e.state === 'playing', ...(at.volume_level != null ? { volume: Math.round(at.volume_level * 100) } : {}) } });
       }
     };
     haRef.current = new HA({ url, token }, onStates, setStatus);
     return () => haRef.current?.close();
   }, [url, token]);
+
+  // Radio: live stream on the tablet's own speaker. One <audio> for the whole app.
+  const [radio, setRadio] = useState('idle'); // idle | loading | playing | error
+  const audioRef = useRef(null);
+  // Never start the radio by itself when the app opens (only after a tap or a scene).
+  useEffect(() => { if (stRef.current.np.kind === 'radio') dispatch({ t: 'set', p: { playing: false } }); }, []);
+  const radioUrl = state.np.kind === 'radio' && state.playing ? (STATIONS.find((x) => x.id === state.np.id)?.url || '') : '';
+  useEffect(() => {
+    let a = audioRef.current;
+    if (!a) {
+      a = audioRef.current = new Audio();
+      a.preload = 'none';
+      a.addEventListener('playing', () => setRadio('playing'));
+      a.addEventListener('waiting', () => setRadio('loading'));
+      a.addEventListener('error', () => {
+        if (!a.getAttribute('src')) return; // error from clearing the source
+        setRadio('error'); dispatch({ t: 'set', p: { playing: false } });
+      });
+    }
+    if (!radioUrl) {
+      a.pause(); a.removeAttribute('src'); a.load();
+      setRadio((r) => (r === 'error' ? r : 'idle')); // keep the error visible after stopping
+      return;
+    }
+    setRadio('loading');
+    a.src = radioUrl;
+    a.volume = stRef.current.volume / 100;
+    a.play().catch((e) => {
+      if (e.name === 'AbortError') return; // a newer station replaced this one
+      // e.g. autoplay blocked; a broken stream also rejects here, after the 'error' event, so keep 'error'.
+      setRadio((r) => (r === 'error' ? r : 'idle')); dispatch({ t: 'set', p: { playing: false } });
+    });
+  }, [radioUrl]);
+  useEffect(() => { if (audioRef.current) audioRef.current.volume = state.volume / 100; }, [state.volume]);
 
   const api = useMemo(() => {
     const call = (d, s, data) => haRef.current?.call(d, s, data);
@@ -83,8 +118,9 @@ export function HomeProvider({ children }) {
         const e = stRef.current.ha.mediaEntity;
         if (e) call('media_player', service, { entity_id: e, ...extra });
       },
-      setPlaying(playing) { dispatch({ t: 'set', p: { playing } }); A.media(playing ? 'media_play' : 'media_pause'); },
-      setVolume(v) { dispatch({ t: 'set', p: { volume: v } }); A.media('volume_set', { volume_level: v / 100 }); },
+      // Radio is handled by the tablet's <audio>; TV/apps go to the HA media player.
+      setPlaying(playing) { dispatch({ t: 'set', p: { playing } }); if (stRef.current.np.kind !== 'radio') A.media(playing ? 'media_play' : 'media_pause'); },
+      setVolume(v) { dispatch({ t: 'set', p: { volume: v } }); if (stRef.current.np.kind !== 'radio') A.media('volume_set', { volume_level: v / 100 }); },
       device(kind, id, p) { dispatch({ t: kind, id, p }); },
       list: (k, v) => dispatch({ t: 'list', k, v }),
       setHa: (p) => dispatch({ t: 'ha', p }),
@@ -105,5 +141,5 @@ export function HomeProvider({ children }) {
     return A;
   }, []);
 
-  return <Ctx.Provider value={{ s: state, A: api, status, liveCams }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, liveCams, radio }}>{children}</Ctx.Provider>;
 }
