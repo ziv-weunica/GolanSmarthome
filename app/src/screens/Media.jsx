@@ -24,7 +24,7 @@ export default function Media() {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <img src="/assets/family-sunset.jpeg" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
+        <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
         <div style={{ position: 'relative', padding: 28, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{s.playing ? 'מתנגן עכשיו · ' : 'מושהה · '}{info.kind}</span>

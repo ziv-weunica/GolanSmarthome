@@ -15,7 +15,7 @@ function General({ openSaver }) {
     <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 18 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minHeight: 0 }}>
         <div style={{ borderRadius: 22, background: '#1f1b18', overflow: 'hidden', display: 'grid', gridTemplateColumns: '200px 1fr' }}>
-          <img src="/assets/family-table.jpeg" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '60% 30%' }} />
+          <img src={`${import.meta.env.BASE_URL}assets/family-table.jpeg`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '60% 30%' }} />
           <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>בני הבית</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>5 משתמשים · 2 מנהלים</span></div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -91,7 +91,7 @@ function Devices() {
       <List title="תאורה" items={s.lights} onAdd={() => A.list('lights', [...s.lights, { id: Date.now(), room: 'סלון', name: 'תאורה חדשה', on: false, level: 50, entity: '' }])}
         render={(d) => row('light', 'lights', d, <button onClick={() => A.device('light', d.id, { room: R[(R.indexOf(d.room) + 1) % R.length] })} style={{ ...ghost, width: 118, fontSize: 13, color: '#d9cfc4' }}>{d.room}</button>)} />
       <List title="תריסים" items={s.shades} onAdd={() => A.list('shades', [...s.shades, { id: Date.now(), room: 'תריס חשמלי', name: 'תריס חדש', pos: 0, entity: '' }])} render={(d) => row('shade', 'shades', d)} />
-      <List title="מצלמות" items={s.cams} onAdd={() => A.list('cams', [...s.cams, { id: Date.now(), name: 'מצלמה חדשה', src: '/assets/family-canal.jpeg', size: 'auto 380%', pos: '100% 0%', entity: '' }])} render={(d) => row('cam', 'cams', d)} />
+      <List title="מצלמות" items={s.cams} onAdd={() => A.list('cams', [...s.cams, { id: Date.now(), name: 'מצלמה חדשה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', entity: '' }])} render={(d) => row('cam', 'cams', d)} />
     </div>
   );
 }

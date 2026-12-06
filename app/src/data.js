@@ -1,10 +1,10 @@
 export const AMBER = '#f0a04b';
 export const PHOTOS = [
-  { id: 'bay', src: '/assets/family-bay.jpeg', pos: '50% 40%' },
-  { id: 'sunset', src: '/assets/family-sunset.jpeg', pos: '50% 35%' },
-  { id: 'canal', src: '/assets/family-canal.jpeg', pos: '50% 40%' },
-  { id: 'trio', src: '/assets/sunset-trio.jpeg', pos: '50% 40%' },
-  { id: 'table', src: '/assets/family-table.jpeg', pos: '50% 40%' },
+  { id: 'bay', src: `${import.meta.env.BASE_URL}assets/family-bay.jpeg`, pos: '50% 40%' },
+  { id: 'sunset', src: `${import.meta.env.BASE_URL}assets/family-sunset.jpeg`, pos: '50% 35%' },
+  { id: 'canal', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, pos: '50% 40%' },
+  { id: 'trio', src: `${import.meta.env.BASE_URL}assets/sunset-trio.jpeg`, pos: '50% 40%' },
+  { id: 'table', src: `${import.meta.env.BASE_URL}assets/family-table.jpeg`, pos: '50% 40%' },
 ];
 export const NAV = [
   { id: 'home', label: 'בית', title: 'בית', d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -66,8 +66,8 @@ export const DEFAULTS = {
   shades: [[1, 'מרפסת', 30], [2, 'חדר עידו', 50], [3, 'חדר אורי', 0], [4, 'חדר הורים', 0]]
     .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, entity: '' })),
   cams: [
-    { id: 1, name: 'דלת כניסה', src: '/assets/family-canal.jpeg', size: 'auto 380%', pos: '100% 0%', entity: '' },
-    { id: 2, name: 'חניה רכב', src: '/assets/family-canal.jpeg', size: 'auto 500%', pos: '0% 0%', entity: '' },
+    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', entity: '' },
+    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 500%', pos: '0% 0%', entity: '' },
   ],
   mediaTab: 'radio', np: { kind: 'radio', id: 'glz' }, playing: true, volume: 45,
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
