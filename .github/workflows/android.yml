@@ -1,0 +1,41 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      # Capacitor is installed only here, so the web build and GitHub Pages stay unchanged.
+      - run: npm ci && npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - run: npm run build
+      # The android/ project is generated fresh on every build, then the kiosk tweaks are applied.
+      - run: npx cap add android
+      - name: Apply kiosk overrides
+        run: |
+          cp native/android/MainActivity.java android/app/src/main/java/com/golan/smarthome/MainActivity.java
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' "$M"
+          grep -q 'screenOrientation="sensorLandscape"' "$M" || { echo "manifest patch failed"; exit 1; }
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: app/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golan-smart-home-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk

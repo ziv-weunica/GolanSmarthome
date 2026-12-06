@@ -2,12 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { HomeProvider, useHome } from './store.jsx';
 import { AMBER, NAV, PHOTOS } from './data.js';
 import { mono, serif } from './ui.jsx';
+import { isKiosk, isNight, useKiosk } from './kiosk.js';
 import Home from './screens/Home.jsx';
 import Media from './screens/Media.jsx';
 import Lights from './screens/Lights.jsx';
 import Shades from './screens/Shades.jsx';
 import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
+
+const KIOSK = isKiosk();
+// Sidebar connection dot: real Home Assistant status ('off' = local demo state).
+const CONN = { off: ['מקומי', '#8d8177'], connecting: ['מתחבר', '#f0a04b'], connected: ['מחובר', '#7fc49a'], error: ['מנותק', '#e5534b'], auth: ['מנותק', '#e5534b'] };
 
 const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: Settings };
 
@@ -34,17 +39,20 @@ function Saver({ now, onClose }) {
 }
 
 function Shell() {
-  const { s, A } = useHome();
+  const { s, A, status } = useHome();
   const [now, setNow] = useState(new Date());
   const [scale, setScale] = useState(1);
   const [saver, setSaver] = useState(false);
   useEffect(() => {
-    const fit = () => setScale(Math.min(1, (window.innerWidth - 24) / 1328, (window.innerHeight - 24) / 848));
+    // Kiosk: the 1280×800 screen fills the display (scaled up or down). Otherwise: framed preview, never upscaled.
+    const fit = () => setScale(KIOSK ? Math.min(window.innerWidth / 1280, window.innerHeight / 800)
+      : Math.min(1, (window.innerWidth - 24) / 1328, (window.innerHeight - 24) / 848));
     fit(); window.addEventListener('resize', fit);
     const t = setInterval(() => setNow(new Date()), 15000);
     return () => { window.removeEventListener('resize', fit); clearInterval(t); };
   }, []);
   useEffect(() => { A.go(s.startScreen || 'home'); }, []); // eslint-disable-line
+  useKiosk(KIOSK);
   // Auto screensaver after 2 minutes without touch.
   useEffect(() => {
     if (!s.prefs.saverAuto || saver) return;
@@ -56,10 +64,15 @@ function Shell() {
   const Screen = SCREENS[s.screen] || Home;
   const nav = NAV.find((n) => n.id === s.screen) || NAV[0];
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dim = s.prefs.night && isNight(now);
+  const [connLabel, connCol] = CONN[status] || CONN.off;
+  const frame = KIOSK
+    ? { width: 1280, height: 800, flex: 'none', transform: `scale(${scale})`, transformOrigin: 'center center' }
+    : { width: 1328, height: 848, flex: 'none', padding: 24, borderRadius: 46, background: '#070606', boxShadow: '0 0 0 2px #2a2521,0 40px 120px rgba(0,0,0,.6)', transform: `scale(${scale})`, transformOrigin: 'center center' };
   return (
-    <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
-      <div style={{ width: 1328, height: 848, flex: 'none', padding: 24, borderRadius: 46, background: '#070606', boxShadow: '0 0 0 2px #2a2521,0 40px 120px rgba(0,0,0,.6)', transform: `scale(${scale})`, transformOrigin: 'center center' }}>
-        <div dir="rtl" style={{ position: 'relative', width: 1280, height: 800, borderRadius: 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
+    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: KIOSK ? '#14110f' : 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
+      <div style={frame}>
+        <div dir="rtl" style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
           <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '22px 0 18px', background: '#100d0b', borderLeft: '1px solid rgba(255,240,225,.06)' }}>
             <button onClick={() => setSaver(true)} title="שומר מסך" style={{ width: 52, height: 52, borderRadius: 16, border: '1px solid rgba(240,160,75,.45)', background: 'linear-gradient(160deg,#2b2017,#16110d)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18, cursor: 'pointer', fontFamily: serif, fontSize: 30, fontWeight: 500, color: AMBER, lineHeight: 1 }}>G</button>
             {NAV.map((n) => { const on = s.screen === n.id; return (
@@ -68,7 +81,7 @@ function Shell() {
                 {s.navLabels && <span style={{ fontSize: 13, fontWeight: 500 }}>{n.label}</span>}
               </button>); })}
             <div style={{ flex: 1 }} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 11, color: '#8d8177' }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#7fc49a' }} />מחובר</div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 11, color: '#8d8177' }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: connCol }} />{connLabel}</div>
           </nav>
           <main style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
             <header style={{ height: 84, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px' }}>
@@ -91,6 +104,8 @@ function Shell() {
             </section>
           </main>
           {saver && <Saver now={now} onClose={() => setSaver(false)} />}
+          {/* Night mode 23:00–06:00: dim everything; touches still pass through. */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 60, background: '#000', opacity: dim ? 0.55 : 0, pointerEvents: 'none', transition: 'opacity 2s ease' }} />
         </div>
       </div>
     </div>
