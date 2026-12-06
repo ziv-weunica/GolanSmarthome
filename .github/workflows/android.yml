@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v3
+        # The default package list includes the removed 'tools' package, which fails sdkmanager.
+        with: { packages: platform-tools }
       # Capacitor is installed only here, so the web build and GitHub Pages stay unchanged.
       - run: npm ci && npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - run: npm run build
