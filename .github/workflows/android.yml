@@ -34,6 +34,9 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' "$M"
           grep -q 'screenOrientation="sensorLandscape"' "$M" || { echo "manifest patch failed"; exit 1; }
+          # Android 11+ hides other apps unless listed: VicoHome (camera button) and Spotify (media tab).
+          sed -i 's|<application|<queries><package android:name="com.smartaddx.vicohome"/><package android:name="com.spotify.music"/></queries>\n    <application|' "$M"
+          grep -q 'com.smartaddx.vicohome' "$M" || { echo "queries patch failed"; exit 1; }
       - run: npx cap sync android
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: app/android

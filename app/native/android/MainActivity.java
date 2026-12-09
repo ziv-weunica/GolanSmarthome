@@ -1,7 +1,9 @@
 package com.golan.smarthome;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -20,7 +22,28 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void handleOnBackPressed() {}
         });
+        // window.GolanNative.openApp(pkg) for the web app (e.g. the VicoHome camera app).
+        bridge.getWebView().addJavascriptInterface(new NativeBridge(), "GolanNative");
         hideSystemBars();
+    }
+
+    // Exposed to JavaScript. Only opens apps by package name; the package must also be listed in the
+    // manifest's <queries> (added by the APK workflow), or Android 11+ hides it.
+    public class NativeBridge {
+        @JavascriptInterface
+        public boolean openApp(String pkg) {
+            if (pkg == null || pkg.isEmpty()) return false;
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            // A separate task: Android's Back in that app returns here (our app stays in the recents).
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(i);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
     }
 
     @Override
