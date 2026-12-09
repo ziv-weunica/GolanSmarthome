@@ -66,3 +66,19 @@ test('get resolves null on failure, within timeout', async () => {
   assert.equal(await get('http://127.0.0.1:9/', 2500), null);
   assert.ok(Date.now() - t < 3000);
 });
+
+test('get in the APK uses native CapacitorHttp with timeouts', async () => {
+  const calls = [];
+  globalThis.window = { Capacitor: { isNativePlatform: () => true, Plugins: { CapacitorHttp: { get: async (o) => { calls.push(o); return { status: 200, data: { ok: 1 } }; } } } } };
+  try {
+    assert.deepEqual(await get('http://10.0.0.5/shelly', 1500), { ok: 1 });
+    assert.equal(calls[0].url, 'http://10.0.0.5/shelly');
+    assert.equal(calls[0].connectTimeout, 1500); assert.equal(calls[0].readTimeout, 1500);
+    window.Capacitor.Plugins.CapacitorHttp.get = async () => ({ status: 500, data: {} });
+    assert.equal(await get('http://10.0.0.5/x'), null);
+    window.Capacitor.Plugins.CapacitorHttp.get = async () => { throw new Error('timeout'); };
+    assert.equal(await get('http://10.0.0.5/x'), null);
+    window.Capacitor.Plugins.CapacitorHttp.get = async () => ({ status: 200, data: 'not json' });
+    assert.deepEqual(await get('http://10.0.0.5/x'), {});
+  } finally { delete globalThis.window; }
+});

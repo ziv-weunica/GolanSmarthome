@@ -83,7 +83,7 @@ function List({ title, items, onAdd, render }) {
   );
 }
 
-const dot = (d) => (!validIp(d.ip) ? ['לא מוגדר', '#8d8177'] : d.online ? ['מחובר', '#7fc49a'] : ['לא זמין', '#e5534b']);
+const dot = (d) => (!validIp(d.ip) ? ['לא מוגדר', '#8d8177'] : !d.online ? ['לא זמין', '#e5534b'] : d.missing ? ['ערוץ לא נמצא', '#f0a04b'] : ['מחובר', '#7fc49a']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // IP + channel + status + "בדוק" for one Shelly-driven row (light or shade).
@@ -115,7 +115,7 @@ function NetLine({ kind, d }) {
       <select title="ערוץ" value={d.ch || 0} onChange={(e) => A.device(kind, d.id, { ch: +e.target.value, online: false })} style={{ ...ltr, flex: 'none', width: 52, height: 30, fontSize: 12, padding: '0 6px' }}>
         {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
       </select>
-      <span title={label} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#a89c8f', width: 66 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: col, flex: 'none' }} />{label}</span>
+      <span title={label} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#a89c8f', width: 86 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: col, flex: 'none' }} />{label}</span>
       {lan && <button onClick={test} disabled={busy || !validIp(d.ip)} style={{ ...ghost, height: 30, padding: '0 10px', fontSize: 12, color: validIp(d.ip) ? '#d9cfc4' : '#6b625a' }}>{busy ? '…' : 'בדוק'}</button>}
     </div>
   );

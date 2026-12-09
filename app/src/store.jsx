@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { DEFAULTS, STATIONS } from './data.js';
 import { migrate } from './migrate.js';
-import { cmdUrl, get, parseStatus, probe, statusUrl, validIp } from './shelly.js';
+import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
+import { revertPatch, rowPatch } from './poll.js';
 import { canLan } from './kiosk.js';
 
 const KEY = 'golan-smart-home/v1';
@@ -57,30 +58,36 @@ export function HomeProvider({ children }) {
     return info?.gen || 0;
   };
 
-  // Poll loop: one status request per device IP (a 2-channel device serves several rows), then one dispatch.
+  // Poll loop: one status request per device IP (a 2-channel device serves several rows).
   useEffect(() => {
     if (!lan) return undefined;
     let alive = true, timer = null;
+    const busy = new Set(); // IPs with a status request in flight
+    // Each device's result is applied as soon as it arrives, so one slow or dead device doesn't delay the others.
     const tick = async () => {
-      const s = stRef.current, groups = {}, p = { lights: {}, shades: {} };
-      const add = (key, hold, row, kind) => {
-        if (!validIp(row.ip)) { if (row.online) p[key][row.id] = { online: false }; return; }
-        (groups[row.ip] ||= []).push({ key, hold: hold + row.id, row, kind });
+      const s = stRef.current, groups = {}, cleared = { lights: {}, shades: {} };
+      const add = (key, hold, row) => {
+        if (!validIp(row.ip)) { if (row.online) cleared[key][row.id] = { online: false }; return; }
+        (groups[row.ip] ||= []).push({ key, hold: hold + row.id, row });
       };
-      s.lights.forEach((l) => add('lights', 'l:', l, l.kind === 'switch' ? 'switch' : 'light'));
-      s.shades.forEach((x) => add('shades', 's:', x, 'cover'));
-      await Promise.all(Object.entries(groups).map(async ([ip, rows]) => {
-        const gen = await genOf(ip);
-        const json = gen ? await get(statusUrl(ip, gen)) : null;
-        if (!json) delete genRef.current[ip];
-        const now = Date.now();
-        for (const { key, hold, row, kind } of rows) {
-          const st = json ? parseStatus(json, gen, kind, row.ch) : null;
-          const held = (holdRef.current[hold] || 0) > now;
-          p[key][row.id] = { online: !!st, ...(st && !held ? st : {}) };
-        }
-      }));
-      if (alive) dispatch({ t: 'poll', p });
+      s.lights.forEach((l) => add('lights', 'l:', l));
+      s.shades.forEach((x) => add('shades', 's:', x));
+      dispatch({ t: 'poll', p: cleared });
+      // Not awaited: the next tick comes on time; an IP whose request is still running is skipped.
+      Object.entries(groups).forEach(async ([ip, rows]) => {
+        if (busy.has(ip)) return;
+        busy.add(ip);
+        try { await pollIp(ip, rows); } finally { busy.delete(ip); }
+      });
+    };
+    const pollIp = async (ip, rows) => {
+      const gen = await genOf(ip);
+      const json = gen ? await get(statusUrl(ip, gen)) : null;
+      if (!json) delete genRef.current[ip];
+      if (!alive) return;
+      const now = Date.now(), p = { lights: {}, shades: {} };
+      for (const { key, hold, row } of rows) p[key][row.id] = rowPatch(row, key === 'shades', json, gen, (holdRef.current[hold] || 0) > now);
+      dispatch({ t: 'poll', p });
     };
     const loop = async () => {
       timer = null; wakeRef.current = () => {};
@@ -98,20 +105,25 @@ export function HomeProvider({ children }) {
   // Commands: the row's latest state is sent shortly after the last change (a dragged slider sends once).
   // Fire and forget: a device that doesn't answer is marked offline, nothing is thrown.
   const sendTimers = useRef({});
-  const send = (kindKey, id) => {
+  const prevRef = useRef({}); // row values before the first command of a burst, restored if it fails
+  const send = (kindKey, id, before) => {
     if (!lan) return;
     const k = kindKey + id, cover = kindKey === 's:';
+    if (!(k in prevRef.current)) prevRef.current[k] = before;
     holdRef.current[k] = Date.now() + 60000; // until the command is answered
     clearTimeout(sendTimers.current[k]);
     sendTimers.current[k] = setTimeout(async () => {
       const s = stRef.current, key = cover ? 'shades' : 'lights';
       const row = s[key].find((x) => x.id === id);
+      const prev = prevRef.current[k]; delete prevRef.current[k];
       if (!row || !validIp(row.ip)) { delete holdRef.current[k]; return; }
       const kind = cover ? 'cover' : row.kind === 'switch' ? 'switch' : 'light';
       const gen = await genOf(row.ip);
       const r = gen ? await get(cmdUrl({ ip: row.ip, ch: row.ch, gen }, kind, cover ? { pos: row.pos } : { on: row.on, level: row.level })) : null;
       holdRef.current[k] = Date.now() + (cover ? HOLD_SHADE_MS : HOLD_LIGHT_MS);
-      if (!r) dispatch({ t: 'poll', p: { [key]: { [id]: { online: false } } } });
+      // Failed: show what the device most likely still does (the state before the command), marked offline.
+      if (!r && !(k in prevRef.current)) dispatch({ t: 'poll', p: { [key]: { [id]: revertPatch(prev) } } });
+      else if (!r) dispatch({ t: 'poll', p: { [key]: { [id]: { online: false } } } });
     }, SEND_DEBOUNCE_MS);
   };
 
@@ -165,13 +177,13 @@ export function HomeProvider({ children }) {
       setLight(id, patch) {
         const l = stRef.current.lights.find((x) => x.id === id); if (!l) return;
         dispatch({ t: 'light', id, p: patch });
-        if ('on' in patch || 'level' in patch) send('l:', id);
+        if ('on' in patch || 'level' in patch) send('l:', id, { on: l.on, level: l.level });
       },
       allLightsOff() { stRef.current.lights.forEach((l) => A.setLight(l.id, { on: false })); },
       setShade(id, pos) {
         const x = stRef.current.shades.find((y) => y.id === id); if (!x) return;
         dispatch({ t: 'shade', id, p: { pos } });
-        send('s:', id);
+        send('s:', id, { pos: x.pos });
       },
       allShades(pos) { stRef.current.shades.forEach((x) => A.setShade(x.id, pos)); },
       // Alarm, TV and streaming apps are not connected to anything: local state only.

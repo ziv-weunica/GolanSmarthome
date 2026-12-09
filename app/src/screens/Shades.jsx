@@ -2,6 +2,7 @@ import React from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER } from '../data.js';
 import { Range, serif } from '../ui.jsx';
+import { validIp } from '../shelly.js';
 
 const sb = { flex: 1, height: 38, borderRadius: 12, border: '1px solid rgba(255,240,225,.14)', background: '#2a2420', fontSize: 14, cursor: 'pointer' };
 export default function Shades() {
@@ -25,7 +26,7 @@ export default function Shades() {
               <div style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', width: 3, marginLeft: -1.5, background: '#3a332d' }} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{x.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{x.room}</span></div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{x.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{x.room}{validIp(x.ip) && !x.online ? ' · לא זמין' : ''}</span></div>
               <span style={{ fontFamily: serif, fontSize: 36, fontWeight: 500, lineHeight: 1 }}>{x.pos === 100 ? 'פתוח' : x.pos === 0 ? 'סגור' : x.pos + '%'}</span>
               <div style={{ position: 'relative', height: 8, borderRadius: 4, background: 'rgba(255,240,225,.1)' }}>
                 <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: x.pos + '%', borderRadius: 4, background: '#4fb3bf', transition: 'width .9s' }} />
