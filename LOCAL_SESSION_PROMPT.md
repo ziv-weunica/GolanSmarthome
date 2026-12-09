@@ -3,7 +3,7 @@
 הפרויקט: Golan Smart Home, אפליקציית טאבלט ב־React + Vite (עברית, RTL) בתיקייה app/, ששולטת בבית דרך Home Assistant.
 - Repo: https://github.com/ziv-weunica/GolanSmarthome
 - האתר: https://ziv-weunica.github.io/GolanSmarthome/ (מתפרסם אוטומטית ב־push ל־main, דרך .github/workflows/pages.yml)
-- העבודה האחרונה (מצב קיוסק לטאבלט ובניית APK לאנדרואיד) נמצאת בענף claude/gallant-galileo-uzmgv5, ב־PR #3 ל־main, שעדיין פתוח: https://github.com/ziv-weunica/GolanSmarthome/pull/3
+- העבודה האחרונה (מצב קיוסק לטאבלט, בניית APK לאנדרואיד, רדיו, אפליקציית Mac ב־Electron בתיקייה app/native/mac, וטאב Spotify) נמצאת בענף claude/gallant-galileo-uzmgv5, ב־PR #3 ל־main, שעדיין פתוח: https://github.com/ziv-weunica/GolanSmarthome/pull/3
 - ה־APK נבנה רק ב־GitHub Actions (.github/workflows/android.yml) עם Capacitor 7, שמותקן רק ב־CI. לא לשנות את package.json ולא להתקין כלי אנדרואיד על המק. מורידים את ה־APK מה־Artifacts של הריצה (golan-smart-home-apk).
 - המצלמות באפליקציה מגיעות מ־Home Assistant (camera.*), ומגדירים אותן ב־Settings ← ניהול התקנים.
 
