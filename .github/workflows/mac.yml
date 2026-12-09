@@ -1,0 +1,51 @@
+name: Build Mac app
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/mac.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    env:
+      APP: Golan Smart Home
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: app
+      # Electron is installed only here (like Capacitor for the APK), so the web build stays unchanged.
+      - name: Stage the Electron project
+        run: |
+          D="$RUNNER_TEMP/mac"; mkdir -p "$D"
+          cp app/native/mac/main.js app/native/mac/package.json "$D/"
+          cp -R app/dist "$D/web"
+          echo "D=$D" >> "$GITHUB_ENV"
+      - run: npm install --no-save --no-audit --no-fund electron@45 electron-builder@26
+        working-directory: ${{ env.D }}
+      # One app for both Apple Silicon and Intel Macs. Not signed with a Developer ID (see app/README.md).
+      - run: npx electron-builder --mac --universal --dir
+        working-directory: ${{ env.D }}
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Ad-hoc sign (required to run on Apple Silicon)
+        run: |
+          A="$D/release/mac-universal/$APP.app"
+          codesign --force --deep --sign - "$A"
+          codesign --verify --deep --strict "$A"
+          echo "A=$A" >> "$GITHUB_ENV"
+      - name: Smoke test (the app opens and shows the home screen)
+        run: GOLAN_SMOKE=1 perl -e 'alarm 90; exec @ARGV' "$A/Contents/MacOS/$APP"
+      - name: Make the .dmg
+        run: |
+          S="$RUNNER_TEMP/dmg"; mkdir -p "$S"
+          cp -R "$A" "$S/"; ln -s /Applications "$S/Applications"
+          hdiutil create -volname "$APP" -srcfolder "$S" -ov -format UDZO "$RUNNER_TEMP/Golan-Smart-Home.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golan-smart-home-mac
+          path: ${{ runner.temp }}/Golan-Smart-Home.dmg

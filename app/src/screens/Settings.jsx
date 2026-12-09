@@ -9,7 +9,7 @@ const ghost = { height: 38, flex: 'none', borderRadius: 10, border: '1px solid r
 const STATUS = { off: ['לא מוגדר', '#8d8177'], connecting: ['מתחבר…', '#f0a04b'], connected: ['מחוברת', '#7fc49a'], error: ['שגיאת חיבור', '#e5534b'], auth: ['טוקן שגוי', '#e5534b'] };
 
 function General({ openSaver }) {
-  const { s, A, status } = useHome();
+  const { s, A, status, spot } = useHome();
   const [st, col] = STATUS[status];
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 18 }}>
@@ -58,6 +58,10 @@ function General({ openSaver }) {
           <input dir="ltr" type="password" placeholder="Long-lived access token" value={s.ha.token} onChange={(e) => A.setHa({ token: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
           <input dir="ltr" placeholder="media_player.living_room" value={s.ha.mediaEntity} onChange={(e) => A.setHa({ mediaEntity: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
           <input dir="ltr" placeholder="alarm_control_panel.home" value={s.ha.alarmEntity} onChange={(e) => A.setHa({ alarmEntity: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
+          <span style={{ fontSize: 13, color: '#a89c8f', marginTop: 4 }}>ספוטיפיי: ישות ה-Spotify ב-HA, ושם הטאבלט כפי שהוא מופיע במכשירים של ספוטיפיי</span>
+          <input dir="ltr" placeholder="media_player.spotify_..." value={s.ha.spotifyEntity || ''} onChange={(e) => A.setHa({ spotifyEntity: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
+          <input dir="ltr" list="spotify-devices" placeholder="Tablet name in Spotify (e.g. Galaxy Tab)" value={s.ha.spotifyDevice || ''} onChange={(e) => A.setHa({ spotifyDevice: e.target.value })} style={{ ...ltr, flex: 'none' }} />
+          <datalist id="spotify-devices">{spot.sources.map((d) => <option key={d} value={d} />)}</datalist>
         </div>
       </div>
     </div>
