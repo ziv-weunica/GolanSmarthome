@@ -5,3 +5,4 @@ button{font:inherit;color:inherit;white-space:nowrap}
 input[type=range]{-webkit-appearance:none;appearance:none}
 .hov:hover{background:#28231f !important}
 @keyframes pinshake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes eq{0%{transform:scaleY(.15)}30%{transform:scaleY(.9)}55%{transform:scaleY(.4)}80%{transform:scaleY(1)}100%{transform:scaleY(.3)}}

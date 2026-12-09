@@ -25,6 +25,8 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 
 ## Radio
 - Radio stations stream live on the tablet's own speaker. Stream URLs are in `app/src/data.js` → `STATIONS` (`url`).
+- While a station really plays, the media card shows a moving equalizer (decorative: the streams are cross-origin, so their audio can't be analysed without silencing them); paused or loading, the bars lie flat.
+- The speaker tag shows where the sound goes. In the APK it asks Android every 3 seconds (`window.GolanNative.audioOutputs()`): a connected Bluetooth speaker shows "בלוטות׳ · <name>", headphones "אוזניות", otherwise "רמקול הטאבלט". In a browser it can't tell and shows "רמקול המכשיר".
 - The radio never starts by itself when the app opens; it plays only after a tap on a station / play, or a scene (e.g. ערב).
 - TV channels and streaming apps are not connected to anything (local state only).
 

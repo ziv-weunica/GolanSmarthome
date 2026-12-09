@@ -1,6 +1,9 @@
 package com.golan.smarthome;
 
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -9,6 +12,8 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 // Kiosk behavior for the wall tablet. Copied over the generated MainActivity by the APK workflow.
 public class MainActivity extends BridgeActivity {
@@ -43,6 +48,26 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        // The audio outputs Android has right now (type + product name), as JSON, so the media screen can
+        // show where the sound goes: a connected Bluetooth speaker takes media over the built-in speaker.
+        @JavascriptInterface
+        public String audioOutputs() {
+            JSONArray out = new JSONArray();
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    JSONObject o = new JSONObject();
+                    o.put("type", d.getType());
+                    CharSequence n = d.getProductName();
+                    o.put("name", n == null ? "" : n.toString());
+                    out.put(o);
+                }
+            } catch (Exception e) {
+                // empty list: the web side then shows a generic label
+            }
+            return out.toString();
         }
     }
 
