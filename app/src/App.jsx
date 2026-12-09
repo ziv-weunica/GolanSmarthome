@@ -2,14 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { HomeProvider, useHome } from './store.jsx';
 import { AMBER, NAV, PHOTOS } from './data.js';
 import { mono, serif } from './ui.jsx';
+import { isKiosk, isNight, useKiosk } from './kiosk.js';
 import Home from './screens/Home.jsx';
 import Media from './screens/Media.jsx';
 import Lights from './screens/Lights.jsx';
 import Shades from './screens/Shades.jsx';
 import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
+import PinGate from './screens/PinGate.jsx';
 
-const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: Settings };
+const KIOSK = isKiosk();
+// Sidebar connection dot: Shelly devices on the LAN ('web' = browser build, no LAN access; 'none' = nothing set up).
+const CONN = { web: ['מקומי', '#8d8177'], none: ['מקומי', '#8d8177'], ok: ['מחובר', '#7fc49a'], partial: ['חלקי', '#f0a04b'], offline: ['מנותק', '#e5534b'] };
+
+// Settings is behind the PIN lock; leaving it unmounts the gate, which locks it again.
+const LockedSettings = (props) => <PinGate><Settings {...props} /></PinGate>;
+const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: LockedSettings };
 
 function Saver({ now, onClose }) {
   const { s } = useHome();
@@ -34,17 +42,21 @@ function Saver({ now, onClose }) {
 }
 
 function Shell() {
-  const { s, A } = useHome();
+  const { s, A, status } = useHome();
   const [now, setNow] = useState(new Date());
   const [scale, setScale] = useState(1);
   const [saver, setSaver] = useState(false);
   useEffect(() => {
-    const fit = () => setScale(Math.min(1, (window.innerWidth - 24) / 1328, (window.innerHeight - 24) / 848));
+    // Kiosk: the 1280×800 screen fills the display (scaled up or down). Otherwise: framed preview, never upscaled.
+    const fit = () => setScale(KIOSK ? Math.min(window.innerWidth / 1280, window.innerHeight / 800)
+      : Math.min(1, (window.innerWidth - 24) / 1328, (window.innerHeight - 24) / 848));
     fit(); window.addEventListener('resize', fit);
     const t = setInterval(() => setNow(new Date()), 15000);
     return () => { window.removeEventListener('resize', fit); clearInterval(t); };
   }, []);
   useEffect(() => { A.go(s.startScreen || 'home'); }, []); // eslint-disable-line
+  useKiosk(KIOSK);
+  useEffect(() => { A.setIdle(saver); }, [saver]); // eslint-disable-line
   // Auto screensaver after 2 minutes without touch.
   useEffect(() => {
     if (!s.prefs.saverAuto || saver) return;
@@ -56,10 +68,15 @@ function Shell() {
   const Screen = SCREENS[s.screen] || Home;
   const nav = NAV.find((n) => n.id === s.screen) || NAV[0];
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dim = s.prefs.night && isNight(now);
+  const [connLabel, connCol] = CONN[status] || CONN.web;
+  const frame = KIOSK
+    ? { width: 1280, height: 800, flex: 'none', transform: `scale(${scale})`, transformOrigin: 'center center' }
+    : { width: 1328, height: 848, flex: 'none', padding: 24, borderRadius: 46, background: '#070606', boxShadow: '0 0 0 2px #2a2521,0 40px 120px rgba(0,0,0,.6)', transform: `scale(${scale})`, transformOrigin: 'center center' };
   return (
-    <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
-      <div style={{ width: 1328, height: 848, flex: 'none', padding: 24, borderRadius: 46, background: '#070606', boxShadow: '0 0 0 2px #2a2521,0 40px 120px rgba(0,0,0,.6)', transform: `scale(${scale})`, transformOrigin: 'center center' }}>
-        <div dir="rtl" style={{ position: 'relative', width: 1280, height: 800, borderRadius: 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
+    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: KIOSK ? '#14110f' : 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
+      <div style={frame}>
+        <div dir="rtl" style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
           <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '22px 0 18px', background: '#100d0b', borderLeft: '1px solid rgba(255,240,225,.06)' }}>
             <button onClick={() => setSaver(true)} title="שומר מסך" style={{ width: 52, height: 52, borderRadius: 16, border: '1px solid rgba(240,160,75,.45)', background: 'linear-gradient(160deg,#2b2017,#16110d)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18, cursor: 'pointer', fontFamily: serif, fontSize: 30, fontWeight: 500, color: AMBER, lineHeight: 1 }}>G</button>
             {NAV.map((n) => { const on = s.screen === n.id; return (
@@ -68,7 +85,7 @@ function Shell() {
                 {s.navLabels && <span style={{ fontSize: 13, fontWeight: 500 }}>{n.label}</span>}
               </button>); })}
             <div style={{ flex: 1 }} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 11, color: '#8d8177' }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#7fc49a' }} />מחובר</div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 11, color: '#8d8177' }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: connCol }} />{connLabel}</div>
           </nav>
           <main style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
             <header style={{ height: 84, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px' }}>
@@ -78,7 +95,7 @@ function Shell() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <button onClick={() => A.setArmed(!s.armed)} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, border: `1px solid ${s.armed ? 'rgba(229,83,75,.5)' : 'transparent'}`, background: s.armed ? 'rgba(229,83,75,.12)' : '#1f1b18', cursor: 'pointer', fontSize: 14 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}<span style={{ fontSize: 11, color: '#8d8177' }}>· לא מחובר</span>
                 </button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, background: '#1f1b18', fontSize: 14, color: '#d9cfc4' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>19° בהיר
@@ -91,6 +108,8 @@ function Shell() {
             </section>
           </main>
           {saver && <Saver now={now} onClose={() => setSaver(false)} />}
+          {/* Night mode 23:00–06:00: dim everything; touches still pass through. */}
+          <div style={{ position: 'absolute', inset: 0, zIndex: 60, background: '#000', opacity: dim ? 0.55 : 0, pointerEvents: 'none', transition: 'opacity 2s ease' }} />
         </div>
       </div>
     </div>

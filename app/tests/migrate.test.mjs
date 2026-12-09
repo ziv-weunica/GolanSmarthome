@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { migrate } from '../src/migrate.js';
+
+test('drops HA fields and adds Shelly defaults', () => {
+  const out = migrate({
+    ha: { url: 'x', token: 'y' }, liveCams: { a: 1 },
+    lights: [{ id: 1, name: 'סלון', room: 'סלון', on: true, level: 40, entity: 'light.a' }],
+    shades: [{ id: 2, name: 'מרפסת', room: 'תריס חשמלי', pos: 30, entity: 'cover.a' }],
+    cams: [{ id: 3, name: 'דלת', entity: 'camera.a' }],
+  });
+  assert.equal('ha' in out, false);
+  assert.equal('liveCams' in out, false);
+  const l = out.lights[0];
+  assert.equal('entity' in l, false);
+  assert.equal(l.ip, ''); assert.equal(l.ch, 0); assert.equal(l.kind, 'light');
+  assert.equal(l.name, 'סלון'); assert.equal(l.room, 'סלון'); assert.equal(l.level, 40);
+  const sh = out.shades[0];
+  assert.equal('entity' in sh, false); assert.equal(sh.ip, ''); assert.equal(sh.ch, 0); assert.equal(sh.name, 'מרפסת');
+  const c = out.cams[0];
+  assert.equal('entity' in c, false); assert.equal(c.app, 'com.smartaddx.vicohome'); assert.equal(c.snapshot, '');
+});
+
+test('keeps existing Shelly config and tolerates junk', () => {
+  const out = migrate({ lights: [{ id: 1, name: 'a', ip: '10.0.0.2', ch: 1, kind: 'switch', online: true }], cams: [{ id: 1, snapshot: 'http://x/s.jpg', app: 'p' }] });
+  assert.deepEqual([out.lights[0].ip, out.lights[0].ch, out.lights[0].kind], ['10.0.0.2', 1, 'switch']);
+  assert.equal(out.lights[0].online, false); // never trust a stored online flag
+  assert.equal(out.cams[0].snapshot, 'http://x/s.jpg'); assert.equal(out.cams[0].app, 'p');
+  assert.deepEqual(migrate(null), {});
+  assert.deepEqual(migrate({ lights: 'bad' }), {});
+  assert.equal(migrate({ lights: [null, { id: 2 }] }).lights.length, 1);
+});
+
+test('old Spotify now-playing falls back to radio', () => {
+  const out = migrate({ np: { kind: 'spotify', id: 'x' }, mediaTab: 'spotify' });
+  assert.equal(out.np.kind, 'radio');
+});

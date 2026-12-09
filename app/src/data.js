@@ -15,12 +15,13 @@ export const NAV = [
   { id: 'settings', label: 'הגדרות', title: 'הגדרות', d: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4' },
 ];
 export const STATIONS = [
-  { id: 'glz', name: 'גלגלצ', freq: '91.8 FM', genre: 'פופ ולהיטים' },
-  { id: 'kan88', name: 'כאן 88', freq: '88.0 FM', genre: 'מוזיקה אלטרנטיבית' },
-  { id: 'eco', name: 'eco99fm', freq: '99.0 FM', genre: 'מוזיקה ותוכן' },
-  { id: '103', name: '103FM', freq: '103.0 FM', genre: 'אקטואליה ושיחות' },
-  { id: 'tla', name: 'רדיו תל אביב', freq: '102.0 FM', genre: 'מוזיקה ובידור' },
-  { id: 'gimel', name: 'כאן גימל', freq: '97.8 FM', genre: 'מוזיקה ישראלית' },
+  // `url`: live internet stream, played on the tablet's own speaker (checked Dec 2026).
+  { id: 'glz', name: 'גלגלצ', freq: '91.8 FM', genre: 'פופ ולהיטים', url: 'https://glzwizzlv.bynetcdn.com/glglz_mp3' },
+  { id: 'kan88', name: 'כאן 88', freq: '88.0 FM', genre: 'מוזיקה אלטרנטיבית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_88.mp3' },
+  { id: 'eco', name: 'eco99fm', freq: '99.0 FM', genre: 'מוזיקה ותוכן', url: 'https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio' },
+  { id: '103', name: '103FM', freq: '103.0 FM', genre: 'אקטואליה ושיחות', url: 'https://cdn.cybercdn.live/103FM/Live/icecast.audio' },
+  { id: 'tla', name: 'רדיו תל אביב', freq: '102.0 FM', genre: 'מוזיקה ובידור', url: 'https://102.livecdn.biz/102fm_aac' },
+  { id: 'gimel', name: 'כאן גימל', freq: '97.8 FM', genre: 'מוזיקה ישראלית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_GIMMEL.mp3' },
 ];
 export const CHANNELS = [
   { id: 'c11', num: '11', name: 'כאן 11' }, { id: 'c12', num: '12', name: 'קשת 12' }, { id: 'c13', num: '13', name: 'רשת 13' },
@@ -52,7 +53,8 @@ export const PREFS = [
   { k: 'lock', name: 'קוד לנטרול אזעקה', desc: 'נדרש לפני כיבוי המערכת' },
   { k: 'sounds', name: 'צלילי מגע', desc: 'משוב קולי בלחיצה' },
 ];
-// Default devices. `entity` is the Home Assistant entity_id (set it in Settings → ניהול התקנים).
+// Default devices. `ip` + `ch` point at a Shelly channel on the LAN (set them in Settings → ניהול התקנים).
+// `kind`: 'light' (dimmer) or 'switch' (relay, on/off only). `online` is live state, refreshed by polling.
 export const DEFAULTS = {
   screen: 'home', scene: 'evening', armed: false, room: 'הכל',
   lights: [
@@ -62,17 +64,17 @@ export const DEFAULTS = {
     [9, 'חדרי שינה', 'חדר שינה נועם', false, 30], [10, 'חדרי שינה', 'חדר שינה עידו', false, 30],
     [11, 'חדרי שינה', 'חדר שינה אורי', false, 30], [12, 'חדרי שינה', 'חדר שינה הורים', false, 30],
     [13, 'שירותים ושירות', 'שירותים הורים', false, 60], [14, 'מעבר ומרפסת', 'מזדרון', true, 40], [15, 'מעבר ומרפסת', 'מרפסת', true, 55],
-  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, entity: '' })),
+  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', ch: 0, kind: 'light', online: false })),
   shades: [[1, 'מרפסת', 30], [2, 'חדר עידו', 50], [3, 'חדר אורי', 0], [4, 'חדר הורים', 0]]
-    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, entity: '' })),
+    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', ch: 0, online: false })),
   cams: [
-    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', entity: '' },
-    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 500%', pos: '0% 0%', entity: '' },
+    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
+    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 500%', pos: '0% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
   ],
   mediaTab: 'radio', np: { kind: 'radio', id: 'glz' }, playing: true, volume: 45,
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
   prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true },
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
-  ha: { url: '', token: '', mediaEntity: '', alarmEntity: '' },
+  admin: { pinHash: '' }, net: { prefix: '10.100.102' },
 };

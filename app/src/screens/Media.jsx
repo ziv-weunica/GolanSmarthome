@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { outputLabel, pickOutput, readOutputs } from '../audio.js';
+import { isNative, openApp } from '../kiosk.js';
 import { useHome } from '../store.jsx';
 import { APPS, CHANNELS, STATIONS, AMBER } from '../data.js';
 import { Range, Tabs, chip, mono, serif, sel } from '../ui.jsx';
@@ -8,18 +10,60 @@ export function npInfo(np) {
   if (np.kind === 'tv') { const c = CHANNELS.find((x) => x.id === np.id) || CHANNELS[0]; return { kind: 'טלוויזיה · ערוץ ' + c.num, title: c.name, sub: 'שידור חי · טלוויזיה בסלון' }; }
   const a = APPS.find((x) => x.id === np.id) || APPS[0]; return { kind: 'סטרימינג', title: a.name, sub: 'ממשיכים לצפות · טלוויזיה בסלון' };
 }
+// Small tag on controls that don't reach a real device (TV, alarm).
+const NC = { fontSize: 11, padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(255,240,225,.18)', color: '#a89c8f' };
+// Where the sound goes (APK: asks Android every 3 s while this screen is open; web: unknown).
+function useAudioOutput() {
+  const [out, setOut] = useState(() => pickOutput(readOutputs()));
+  useEffect(() => {
+    if (!isNative()) return undefined;
+    const read = () => setOut((o) => { const n = pickOutput(readOutputs()); return n.kind === o.kind && n.name === o.name ? o : n; });
+    const t = setInterval(read, 3000);
+    document.addEventListener('visibilitychange', read);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', read); };
+  }, []);
+  return out;
+}
+
+// Animated equalizer bars. Decorative (stream audio can't be analysed: cross-origin radio would go
+// silent), shown moving only while sound really plays; at rest the bars lie flat.
+const EQ_N = 36;
+const EQ_BARS = Array.from({ length: EQ_N }, (_, i) => ({
+  h: 0.35 + 0.65 * Math.sin((Math.PI * (i + 0.5)) / EQ_N) * (0.75 + 0.25 * (((i * 7) % 5) / 4)),
+  dur: 0.65 + ((i * 37) % 9) / 10,
+  delay: -((i * 53) % 13) / 10,
+}));
+export function Equalizer({ active, height = 52, bars = EQ_BARS, gap = 4, width = 'auto' }) {
+  return (
+    <div aria-hidden style={{ display: 'flex', alignItems: 'flex-end', gap, height, width, direction: 'ltr' }}>
+      {bars.map((b, i) => (
+        <span key={i} style={{ flex: 1, minWidth: 2, height: `${Math.round(b.h * 100)}%`, display: 'flex', alignItems: 'flex-end' }}>
+          <span style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(0deg,#f0a04b,#f6c38a)', transformOrigin: 'bottom',
+            transform: active ? undefined : 'scaleY(.07)', opacity: active ? 0.95 : 0.45, transition: 'transform .5s ease, opacity .5s ease',
+            animation: active ? `eq ${b.dur}s ease-in-out ${b.delay}s infinite alternate` : 'none' }} />
+        </span>))}
+    </div>);
+}
+const MINI_BARS = [{ h: 0.7, dur: 0.7, delay: -0.2 }, { h: 1, dur: 0.95, delay: -0.6 }, { h: 0.8, dur: 0.8, delay: -0.4 }, { h: 0.6, dur: 1.1, delay: -0.1 }];
+
 const round = { borderRadius: '50%', border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
 export default function Media() {
-  const { s, A } = useHome();
+  const { s, A, radio } = useHome();
   const info = npInfo(s.np);
-  const play = (kind, id) => { A.set({ np: { kind, id }, playing: true }); A.media('media_play'); };
+  const isRadio = s.np.kind === 'radio';
+  const out = useAudioOutput();
+  const sounding = isRadio && s.playing && radio === 'playing'; // the stream is really playing
+  // Radio streams on the tablet's speaker (see store.jsx). TV and apps are not connected: local state only.
+  const play = (kind, id) => A.set({ np: { kind, id }, playing: true });
   const step = (d) => {
-    const list = s.np.kind === 'radio' ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
+    const list = isRadio ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
     const i = list.findIndex((x) => x.id === s.np.id);
     play(s.np.kind, list[(i + d + list.length) % list.length].id);
-    A.media(d > 0 ? 'media_next_track' : 'media_previous_track');
   };
+  const stateLabel = isRadio && radio === 'error' ? 'לא זמין · '
+    : isRadio && s.playing && radio === 'loading' ? 'מתחבר לשידור… · '
+    : s.playing ? 'מתנגן עכשיו · ' : 'מושהה · ';
   const item = (on) => { const c = sel(on); return { border: `1px solid ${c.border}`, background: c.bg, cursor: 'pointer' }; };
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
@@ -27,8 +71,9 @@ export default function Media() {
         <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
         <div style={{ position: 'relative', padding: 28, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{s.playing ? 'מתנגן עכשיו · ' : 'מושהה · '}{info.kind}</span>
+          <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{stateLabel}{info.kind}</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 44, lineHeight: 1.05 }}>{info.title}</h2><span style={{ fontSize: 16, color: '#e9dfd3' }}>{info.sub}</span></div>
+          {isRadio && <Equalizer active={sounding} />}
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <button onClick={() => step(-1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-10-7z" /></svg></button>
             <button onClick={() => A.setPlaying(!s.playing)} style={{ width: 72, height: 72, borderRadius: '50%', border: 0, background: AMBER, color: '#14110f', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d={s.playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg></button>
@@ -42,15 +87,19 @@ export default function Media() {
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {Object.keys(s.zones).map((z) => { const c = chip(s.zones[z]); return <button key={z} onClick={() => A.set({ zones: { ...s.zones, [z]: !s.zones[z] } })} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, cursor: 'pointer' }}>{z}</button>; })}
+            {isRadio
+              ? (() => { const c = chip(true); return <span style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: 360 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d={out.kind === 'bt' ? 'M7 7l10 10-5 5V2l5 5L7 17' : out.kind === 'wired' ? 'M4 15v-3a8 8 0 0 1 16 0v3 M4 15h3v5H4z M17 15h3v5h-3z' : 'M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12'} /></svg>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{outputLabel(out)}</span></span>; })()
+              : Object.keys(s.zones).map((z) => { const c = chip(s.zones[z]); return <button key={z} onClick={() => A.set({ zones: { ...s.zones, [z]: !s.zones[z] } })} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, cursor: 'pointer' }}>{z}</button>; })}
           </div>
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
-        <Tabs tabs={[['tv', 'טלוויזיה'], ['radio', 'רדיו']]} value={s.mediaTab} onChange={(v) => A.set({ mediaTab: v })} />
-        {s.mediaTab === 'tv' ? (
+        <Tabs tabs={[['tv', 'טלוויזיה'], ['radio', 'רדיו'], ['spotify', 'ספוטיפיי']]} value={s.mediaTab} onChange={(v) => A.set({ mediaTab: v })} />
+        {s.mediaTab === 'spotify' ? <SpotifyTab /> : s.mediaTab === 'tv' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <span style={{ fontSize: 14, color: '#a89c8f' }}>ערוצים בשידור חי</span>
+            <span style={{ fontSize: 14, color: '#a89c8f', display: 'flex', alignItems: 'center', gap: 10 }}>ערוצים בשידור חי<span style={NC}>לא מחובר</span></span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
               {CHANNELS.map((c) => (
                 <button key={c.id} onClick={() => play('tv', c.id)} style={{ ...item(s.np.kind === 'tv' && s.np.id === c.id), height: 92, borderRadius: 18, padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -67,7 +116,7 @@ export default function Media() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {STATIONS.map((r) => (
               <button key={r.id} onClick={() => play('radio', r.id)} style={{ ...item(s.np.kind === 'radio' && s.np.id === r.id), height: 72, borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 16, textAlign: 'right' }}>
-                <span style={{ width: 44, height: 44, borderRadius: 12, background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>{r.name[0]}</span>
+                <span style={{ width: 44, height: 44, borderRadius: 12, background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>{sounding && s.np.id === r.id ? <Equalizer active height={20} bars={MINI_BARS} gap={2} width={20} /> : r.name[0]}</span>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{r.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{r.genre}</span></span>
                 <span style={{ fontFamily: mono, fontSize: 14, color: '#d9cfc4', direction: 'ltr' }}>{r.freq}</span>
               </button>))}
@@ -76,4 +125,19 @@ export default function Media() {
       </div>
     </div>
   );
+}
+
+const pill = { height: 40, padding: '0 18px', borderRadius: 20, fontSize: 15, display: 'inline-flex', alignItems: 'center' };
+// No server controls Spotify any more: the tab opens the Spotify app itself on the tablet (APK only); the Back button returns here.
+function SpotifyTab() {
+  const [err, setErr] = useState('');
+  const open = () => setErr(openApp('com.spotify.music') ? '' : 'ספוטיפיי לא מותקנת בטאבלט.');
+  return (
+    <div style={{ borderRadius: 18, border: '1px solid rgba(255,240,225,.12)', padding: '18px 20px', fontSize: 15, lineHeight: 1.6, color: '#d9cfc4', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+      {isNative() ? <>
+        <span>ספוטיפיי מתנגנת באפליקציה של ספוטיפיי בטאבלט. כפתור "חזרה" של אנדרואיד מחזיר לכאן.</span>
+        <button onClick={open} style={{ ...pill, border: 0, background: AMBER, color: '#14110f', fontWeight: 500, cursor: 'pointer' }}>פתח את ספוטיפיי</button>
+        {err && <span style={{ color: '#f3b1ab' }}>{err}</span>}
+      </> : <span>פתיחת ספוטיפיי זמינה רק באפליקציה בטאבלט.</span>}
+    </div>);
 }
