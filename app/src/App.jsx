@@ -9,12 +9,15 @@ import Lights from './screens/Lights.jsx';
 import Shades from './screens/Shades.jsx';
 import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
+import PinGate from './screens/PinGate.jsx';
 
 const KIOSK = isKiosk();
 // Sidebar connection dot: Shelly devices on the LAN ('web' = browser build, no LAN access; 'none' = nothing set up).
 const CONN = { web: ['מקומי', '#8d8177'], none: ['מקומי', '#8d8177'], ok: ['מחובר', '#7fc49a'], partial: ['חלקי', '#f0a04b'], offline: ['מנותק', '#e5534b'] };
 
-const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: Settings };
+// Settings is behind the PIN lock; leaving it unmounts the gate, which locks it again.
+const LockedSettings = (props) => <PinGate><Settings {...props} /></PinGate>;
+const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: LockedSettings };
 
 function Saver({ now, onClose }) {
   const { s } = useHome();
