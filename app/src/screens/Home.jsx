@@ -5,13 +5,13 @@ import { mono, serif } from '../ui.jsx';
 import { npInfo } from './Media.jsx';
 
 export default function Home({ now }) {
-  const { s, A, spot } = useHome();
+  const { s, A } = useHome();
   const h = now.getHours();
   const greeting = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
   const dateStr = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
   const hero = PHOTOS.find((p) => p.id === s.heroPhoto) || PHOTOS[0];
-  const np = npInfo(s.np, spot);
+  const np = npInfo(s.np);
   const tiles = [
     { label: 'תאורה', value: s.lights.filter((l) => l.on).length + ' דולקים', note: 'מתוך ' + s.lights.length + ' גופי תאורה', nc: '#a89c8f', go: 'lights' },
     { label: 'תריסים', value: s.shades.filter((x) => x.pos > 0).length + ' פתוחים', note: 'סגירה אוטומטית בשקיעה', nc: '#a89c8f', go: 'shades' },

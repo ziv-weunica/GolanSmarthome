@@ -2,6 +2,12 @@ import { useEffect } from 'react';
 
 // Inside the Android APK, Capacitor injects window.Capacitor (no import needed).
 export const isNative = () => !!window.Capacitor?.isNativePlatform?.();
+// Can this build reach Shelly devices on the LAN over plain http? The APK can (native HTTP, no CORS);
+// so can the Mac test app (Electron, web security off). A normal browser on the HTTPS site cannot.
+export const canLan = () => isNative() || /Electron\//.test(navigator.userAgent || '');
+// Open another installed Android app by package name (APK only; see native/android/MainActivity.java).
+// Returns false when not in the APK or when the app is not installed.
+export const openApp = (pkg) => { try { return !!window.GolanNative?.openApp?.(pkg); } catch { return false; } };
 // Kiosk = full-screen tablet mode: always in the APK, or in a browser with ?kiosk in the URL.
 export const isKiosk = () => isNative() || new URLSearchParams(window.location.search).has('kiosk');
 

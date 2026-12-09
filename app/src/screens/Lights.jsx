@@ -2,6 +2,7 @@ import React from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, ROOMS } from '../data.js';
 import { Range, Switch, chip, mono } from '../ui.jsx';
+import { validIp } from '../shelly.js';
 
 export default function Lights() {
   const { s, A } = useHome();
@@ -27,12 +28,12 @@ export default function Lights() {
               </span>
               <Switch on={l.on} onClick={() => A.setLight(l.id, { on: !l.on })} />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{l.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{l.room} · {l.on ? 'דולק' : 'כבוי'}</span></div>
-            <div style={{ position: 'relative', height: 30, borderRadius: 15, background: 'rgba(255,240,225,.07)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{l.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{l.room} · {l.on ? 'דולק' : 'כבוי'}{validIp(l.ip) && !l.online ? ' · לא זמין' : ''}</span></div>
+            {l.kind === 'switch' ? <div style={{ height: 30 }} /> : <div style={{ position: 'relative', height: 30, borderRadius: 15, background: 'rgba(255,240,225,.07)', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: l.level + '%', background: l.on ? 'linear-gradient(270deg,#f0a04b,#f6c38a)' : 'rgba(255,240,225,.14)', transition: 'background .3s' }} />
               <span style={{ position: 'absolute', left: 14, top: 0, lineHeight: '30px', fontFamily: mono, fontSize: 13, direction: 'ltr' }}>{l.level}%</span>
               <Range min={1} value={l.level} onChange={(v) => A.setLight(l.id, { level: v, on: true })} inset="0" />
-            </div>
+            </div>}
           </div>); })}
       </div>
     </div>

@@ -1,15 +1,26 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { DEFAULTS, STATIONS } from './data.js';
-import { HA } from './ha.js';
+import { migrate } from './migrate.js';
+import { cmdUrl, get, parseStatus, probe, statusUrl, validIp } from './shelly.js';
+import { canLan } from './kiosk.js';
 
 const KEY = 'golan-smart-home/v1';
-const load = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return DEFAULTS; } };
+const load = () => { try { return { ...DEFAULTS, ...migrate(JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch { return DEFAULTS; } };
 const Ctx = createContext(null);
-const NO_SPOT = { state: '', title: '', artist: '', album: '', picture: '', source: '', sources: [], volume: null };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const useHome = () => useContext(Ctx);
 
+const POLL_MS = 3000, IDLE_POLL_MS = 15000; // idle = screensaver shown or app in background
+// After a command, polling doesn't overwrite that row for a moment (a status reply already on its way
+// would flip the switch back). Shades move for many seconds, so they are held longer.
+const HOLD_LIGHT_MS = 1500, HOLD_SHADE_MS = 30000, SEND_DEBOUNCE_MS = 150;
+
 const upd = (arr, id, patch) => arr.map((x) => (x.id === id ? { ...x, ...patch } : x));
+// Applies {id: patch} to rows; returns the same array when nothing changed (no re-render, no save).
+const merge = (arr, m) => {
+  let changed = false;
+  const out = arr.map((x) => { const p = m[x.id]; if (!p || Object.keys(p).every((k) => x[k] === p[k])) return x; changed = true; return { ...x, ...p }; });
+  return changed ? out : arr;
+};
 function reducer(s, a) {
   switch (a.t) {
     case 'set': return { ...s, ...a.p };
@@ -17,65 +28,101 @@ function reducer(s, a) {
     case 'shade': return { ...s, shades: upd(s.shades, a.id, a.p) };
     case 'cam': return { ...s, cams: upd(s.cams, a.id, a.p) };
     case 'list': return { ...s, [a.k]: a.v };
-    case 'ha': return { ...s, ha: { ...s.ha, ...a.p } };
+    case 'admin': return { ...s, admin: { ...s.admin, ...a.p } };
+    case 'net': return { ...s, net: { ...s.net, ...a.p } };
+    case 'poll': {
+      const lights = merge(s.lights, a.p.lights || {}), shades = merge(s.shades, a.p.shades || {});
+      return lights === s.lights && shades === s.shades ? s : { ...s, lights, shades };
+    }
     default: return s;
   }
 }
 
 export function HomeProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
-  const [status, setStatus] = useState('off'); // off | connecting | connected | error | auth
-  const [liveCams, setLiveCams] = useState({}); // entity -> image url
-  const haRef = useRef(null);
   const stRef = useRef(state); stRef.current = state;
-  // Spotify (via the HA Spotify integration): live state of its media_player, not stored.
-  const [spot, setSpotState] = useState(NO_SPOT);
-  const spotRef = useRef(NO_SPOT);
-  const setSpot = (v) => { spotRef.current = v; setSpotState(v); };
-  const [spotErr, setSpotErr] = useState(''); // '' | 'not-found' | 'failed'
-  const spotHold = useRef(0); // until then, HA's (polled, possibly stale) play state doesn't override a tap
-  const onStatesRef = useRef(null);
+  const lan = canLan();
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }, [state]);
 
-  // Connect to Home Assistant whenever URL/token change.
-  const { url, token } = state.ha;
+  // --- Shelly: generation per IP (from /shelly), cached; forgotten when the device stops answering. ---
+  const genRef = useRef({});
+  const holdRef = useRef({}); // 'l:<id>' | 's:<id>' -> time until polling may overwrite the row again
+  const idleRef = useRef(false);
+  const wakeRef = useRef(() => {});
+  const genOf = async (ip) => {
+    if (genRef.current[ip]) return genRef.current[ip];
+    const info = await probe(ip, 2500);
+    if (info) genRef.current[ip] = info.gen;
+    return info?.gen || 0;
+  };
+
+  // Poll loop: one status request per device IP (a 2-channel device serves several rows), then one dispatch.
   useEffect(() => {
-    haRef.current?.close(); haRef.current = null;
-    if (!url || !token) { setStatus('off'); return; }
-    const base = url.replace(/\/+$/, '');
-    const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : base + u);
-    const onStates = (list) => {
-      const s = stRef.current;
-      for (const e of list) {
-        const id = e.entity_id, at = e.attributes || {};
-        const l = s.lights.find((x) => x.entity === id);
-        if (l) dispatch({ t: 'light', id: l.id, p: { on: e.state === 'on', ...(at.brightness != null ? { level: Math.max(1, Math.round(at.brightness / 2.55)) } : {}) } });
-        const sh = s.shades.find((x) => x.entity === id);
-        if (sh && at.current_position != null) dispatch({ t: 'shade', id: sh.id, p: { pos: at.current_position } });
-        const c = s.cams.find((x) => x.entity === id);
-        if (c && at.entity_picture) setLiveCams((m) => ({ ...m, [id]: url.replace(/\/+$/, '') + at.entity_picture }));
-        if (id === s.ha.alarmEntity) dispatch({ t: 'set', p: { armed: e.state.startsWith('armed') || e.state === 'triggered' } });
-        if (id === s.ha.spotifyEntity) {
-          setSpot({ state: e.state, title: at.media_title || '', artist: at.media_artist || '', album: at.media_album_name || '', picture: abs(at.entity_picture),
-            source: at.source || '', sources: at.source_list || [], volume: at.volume_level ?? null });
-          if (s.np.kind === 'spotify' && Date.now() > spotHold.current) dispatch({ t: 'set', p: { playing: e.state === 'playing', ...(at.volume_level != null ? { volume: Math.round(at.volume_level * 100) } : {}) } });
+    if (!lan) return undefined;
+    let alive = true, timer = null;
+    const tick = async () => {
+      const s = stRef.current, groups = {}, p = { lights: {}, shades: {} };
+      const add = (key, hold, row, kind) => {
+        if (!validIp(row.ip)) { if (row.online) p[key][row.id] = { online: false }; return; }
+        (groups[row.ip] ||= []).push({ key, hold: hold + row.id, row, kind });
+      };
+      s.lights.forEach((l) => add('lights', 'l:', l, l.kind === 'switch' ? 'switch' : 'light'));
+      s.shades.forEach((x) => add('shades', 's:', x, 'cover'));
+      await Promise.all(Object.entries(groups).map(async ([ip, rows]) => {
+        const gen = await genOf(ip);
+        const json = gen ? await get(statusUrl(ip, gen)) : null;
+        if (!json) delete genRef.current[ip];
+        const now = Date.now();
+        for (const { key, hold, row, kind } of rows) {
+          const st = json ? parseStatus(json, gen, kind, row.ch) : null;
+          const held = (holdRef.current[hold] || 0) > now;
+          p[key][row.id] = { online: !!st, ...(st && !held ? st : {}) };
         }
-        // Radio plays on the tablet itself and Spotify has its own entity, so the HA media player must not pause/resume them.
-        if (id === s.ha.mediaEntity && s.np.kind !== 'radio' && s.np.kind !== 'spotify') dispatch({ t: 'set', p: { playing: e.state === 'playing', ...(at.volume_level != null ? { volume: Math.round(at.volume_level * 100) } : {}) } });
-      }
+      }));
+      if (alive) dispatch({ t: 'poll', p });
     };
-    onStatesRef.current = onStates;
-    haRef.current = new HA({ url, token }, onStates, setStatus);
-    return () => haRef.current?.close();
-  }, [url, token]);
-  // Spotify entity entered/changed in Settings while connected: fetch its state now.
-  const spotEntity = state.ha.spotifyEntity || '';
-  useEffect(() => {
-    setSpot(NO_SPOT);
-    if (status !== 'connected' || !spotEntity) return;
-    haRef.current?.request({ type: 'get_states' }).then((l) => onStatesRef.current?.(l.filter((e) => e.entity_id === spotEntity))).catch(() => {});
-  }, [spotEntity, status === 'connected']);
+    const loop = async () => {
+      timer = null; wakeRef.current = () => {};
+      await tick();
+      if (!alive) return;
+      timer = setTimeout(loop, idleRef.current || document.hidden ? IDLE_POLL_MS : POLL_MS);
+      wakeRef.current = () => { if (timer) { clearTimeout(timer); timer = setTimeout(loop, 0); } };
+    };
+    const onVis = () => { if (!document.hidden) wakeRef.current(); };
+    document.addEventListener('visibilitychange', onVis);
+    loop();
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); };
+  }, []); // eslint-disable-line
+
+  // Commands: the row's latest state is sent shortly after the last change (a dragged slider sends once).
+  // Fire and forget: a device that doesn't answer is marked offline, nothing is thrown.
+  const sendTimers = useRef({});
+  const send = (kindKey, id) => {
+    if (!lan) return;
+    const k = kindKey + id, cover = kindKey === 's:';
+    holdRef.current[k] = Date.now() + 60000; // until the command is answered
+    clearTimeout(sendTimers.current[k]);
+    sendTimers.current[k] = setTimeout(async () => {
+      const s = stRef.current, key = cover ? 'shades' : 'lights';
+      const row = s[key].find((x) => x.id === id);
+      if (!row || !validIp(row.ip)) { delete holdRef.current[k]; return; }
+      const kind = cover ? 'cover' : row.kind === 'switch' ? 'switch' : 'light';
+      const gen = await genOf(row.ip);
+      const r = gen ? await get(cmdUrl({ ip: row.ip, ch: row.ch, gen }, kind, cover ? { pos: row.pos } : { on: row.on, level: row.level })) : null;
+      holdRef.current[k] = Date.now() + (cover ? HOLD_SHADE_MS : HOLD_LIGHT_MS);
+      if (!r) dispatch({ t: 'poll', p: { [key]: { [id]: { online: false } } } });
+    }, SEND_DEBOUNCE_MS);
+  };
+
+  // Overall connection state for the sidebar and Settings.
+  const status = useMemo(() => {
+    if (!lan) return 'web';
+    const rows = [...state.lights, ...state.shades].filter((x) => validIp(x.ip));
+    if (!rows.length) return 'none';
+    const on = rows.filter((x) => x.online).length;
+    return on === rows.length ? 'ok' : on ? 'partial' : 'offline';
+  }, [state.lights, state.shades]); // eslint-disable-line
 
   // Radio: live stream on the tablet's own speaker. One <audio> for the whole app.
   const [radio, setRadio] = useState('idle'); // idle | loading | playing | error
@@ -112,102 +159,32 @@ export function HomeProvider({ children }) {
   useEffect(() => { if (audioRef.current) audioRef.current.volume = state.volume / 100; }, [state.volume]);
 
   const api = useMemo(() => {
-    const call = (d, s, data) => haRef.current?.call(d, s, data);
-    const lightCall = (l, patch) => {
-      if (!l.entity) return;
-      if (patch.on === false) call('light', 'turn_off', { entity_id: l.entity });
-      else call('light', 'turn_on', { entity_id: l.entity, brightness_pct: patch.level ?? l.level });
-    };
     const A = {
       go: (screen) => dispatch({ t: 'set', p: { screen } }),
       set: (p) => dispatch({ t: 'set', p }),
       setLight(id, patch) {
         const l = stRef.current.lights.find((x) => x.id === id); if (!l) return;
         dispatch({ t: 'light', id, p: patch });
-        if ('on' in patch || 'level' in patch) lightCall(l, { ...patch, on: patch.on ?? l.on });
+        if ('on' in patch || 'level' in patch) send('l:', id);
       },
       allLightsOff() { stRef.current.lights.forEach((l) => A.setLight(l.id, { on: false })); },
       setShade(id, pos) {
         const x = stRef.current.shades.find((y) => y.id === id); if (!x) return;
         dispatch({ t: 'shade', id, p: { pos } });
-        if (x.entity) call('cover', 'set_cover_position', { entity_id: x.entity, position: pos });
+        send('s:', id);
       },
       allShades(pos) { stRef.current.shades.forEach((x) => A.setShade(x.id, pos)); },
-      setArmed(armed) {
-        dispatch({ t: 'set', p: { armed } });
-        const e = stRef.current.ha.alarmEntity;
-        if (e) call('alarm_control_panel', armed ? 'alarm_arm_away' : 'alarm_disarm', { entity_id: e });
-      },
-      media(service, extra = {}) {
-        const e = stRef.current.ha.mediaEntity;
-        if (e) call('media_player', service, { entity_id: e, ...extra });
-      },
-      // Radio is handled by the tablet's <audio>; Spotify by its own HA entity; TV/apps go to the HA media player.
-      setPlaying(playing) {
-        dispatch({ t: 'set', p: { playing } });
-        const k = stRef.current.np.kind;
-        if (k === 'spotify') {
-          spotHold.current = Date.now() + 8000;
-          if (playing) A.spotifyPlay(() => A.spotify('media_play')); else A.spotify('media_pause');
-        } else if (k !== 'radio') A.media(playing ? 'media_play' : 'media_pause');
-      },
-      setVolume(v) {
-        dispatch({ t: 'set', p: { volume: v } });
-        const k = stRef.current.np.kind;
-        if (k === 'spotify') A.spotify('volume_set', { volume_level: v / 100 });
-        else if (k !== 'radio') A.media('volume_set', { volume_level: v / 100 });
-      },
-      // --- Spotify (HA Spotify integration; Spotify Connect plays on the device named in Settings, i.e. the tablet) ---
-      spotify(service, extra = {}) {
-        const e = stRef.current.ha.spotifyEntity;
-        return e ? call('media_player', service, { entity_id: e, ...extra }) : Promise.resolve(null);
-      },
-      // Moves Spotify to the tablet's device if it is elsewhere, then runs start().
-      async spotifyPlay(start) {
-        const dev = (stRef.current.ha.spotifyDevice || '').trim();
-        const fail = (code) => { setSpotErr(code); spotHold.current = 0; dispatch({ t: 'set', p: { playing: false } }); };
-        setSpotErr('');
-        // HA refreshes Spotify's device list only every 5 minutes and silently ignores an unknown source
-        // (it would then play on some other device). So if the tablet isn't listed, reload the Spotify
-        // integration (fetches the devices again) and check once more; if it still isn't there, don't play.
-        const listed = () => !dev || !spotRef.current.sources.length || spotRef.current.sources.includes(dev);
-        if (!listed()) {
-          const e = stRef.current.ha.spotifyEntity;
-          await call('homeassistant', 'reload_config_entry', { entity_id: e });
-          await sleep(4000);
-          const l = await haRef.current?.request({ type: 'get_states' }).catch(() => null);
-          if (l) onStatesRef.current?.(l.filter((x) => x.entity_id === e));
-          if (!listed()) return fail('not-found');
-        }
-        if (dev && spotRef.current.source !== dev) {
-          const r = await A.spotify('select_source', { source: dev });
-          if (!r?.ok) return fail('failed');
-          await sleep(1500); // let Spotify finish the transfer before starting playback
-        }
-        const r = await start();
-        if (!r?.ok) fail('failed');
-      },
-      playSpotify(item) {
-        spotHold.current = Date.now() + 8000;
-        dispatch({ t: 'set', p: { np: { kind: 'spotify', id: item.id, type: item.type, name: item.title, thumb: item.thumb, stale: spotRef.current.title }, playing: true } });
-        return A.spotifyPlay(() => A.spotify('play_media', { media_content_id: item.id, media_content_type: item.type }));
-      },
-      spotifyStep(d) { spotHold.current = Date.now() + 8000; A.spotify(d > 0 ? 'media_next_track' : 'media_previous_track'); },
-      // The user's playlists, through HA's media browser.
-      async spotifyPlaylists() {
-        const ha = haRef.current, entity_id = stRef.current.ha.spotifyEntity;
-        if (!ha || !entity_id) throw new Error('not configured');
-        const base = stRef.current.ha.url.replace(/\/+$/, '');
-        const b = (extra) => ha.request({ type: 'media_player/browse_media', entity_id, ...extra });
-        const kids = (await b({})).children || [];
-        const pl = kids.find((c) => /current_user_playlists/.test(`${c.media_content_id} ${c.media_content_type}`)) || kids.find((c) => /playlist/i.test(c.title));
-        const list = pl ? (await b({ media_content_id: pl.media_content_id, media_content_type: pl.media_content_type })).children || [] : kids;
-        return list.filter((c) => c.can_play).map((c) => ({ id: c.media_content_id, type: c.media_content_type, title: c.title,
-          thumb: !c.thumbnail ? '' : /^https?:/.test(c.thumbnail) ? c.thumbnail : base + c.thumbnail }));
-      },
+      // Alarm, TV and streaming apps are not connected to anything: local state only.
+      setArmed(armed) { dispatch({ t: 'set', p: { armed } }); },
+      setPlaying(playing) { dispatch({ t: 'set', p: { playing } }); },
+      setVolume(v) { dispatch({ t: 'set', p: { volume: v } }); },
       device(kind, id, p) { dispatch({ t: kind, id, p }); },
       list: (k, v) => dispatch({ t: 'list', k, v }),
-      setHa: (p) => dispatch({ t: 'ha', p }),
+      setAdmin: (p) => dispatch({ t: 'admin', p }),
+      setNet: (p) => dispatch({ t: 'net', p }),
+      // Screensaver shown: poll slowly; closed: poll right away.
+      setIdle(idle) { const was = idleRef.current; idleRef.current = !!idle; if (was && !idle) wakeRef.current(); },
+      // Scenes: each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
         const s = stRef.current, L = (fn) => s.lights.forEach((l) => { const p = fn(l); if (p) A.setLight(l.id, p); });
         const S = (fn) => s.shades.forEach((x) => { const p = fn(x); if (p != null) A.setShade(x.id, p); });
@@ -216,21 +193,14 @@ export function HomeProvider({ children }) {
         if (id === 'morning') { L((l) => (l.room === 'אוכל ומטבח' ? { on: true, level: 100 } : { on: false })); S(() => 100); A.setArmed(false); }
         if (id === 'away') { L(() => ({ on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
         if (id === 'evening') { L(ROOMS_ON(['סלון', 'מעבר ומרפסת'], 40)); S((x) => (x.id === 1 ? 30 : null)); Object.assign(set, { np: { kind: 'radio', id: 'glz' }, playing: true }); }
-        if (id === 'cinema') { L((l) => (l.id === 3 ? { on: true, level: 15 } : { on: false })); S((x) => (x.id === 1 ? 0 : null)); Object.assign(set, { np: { kind: 'app', id: 'nf' }, mediaTab: 'tv', playing: true }); A.media('media_play'); }
+        if (id === 'cinema') { L((l) => (l.id === 3 ? { on: true, level: 15 } : { on: false })); S((x) => (x.id === 1 ? 0 : null)); Object.assign(set, { np: { kind: 'app', id: 'nf' }, mediaTab: 'tv', playing: true }); }
         if (id === 'dinner') L(ROOMS_ON(['סלון', 'אוכל ומטבח', 'מעבר ומרפסת'], 70));
         if (id === 'night') { L((l) => (l.id === 14 ? { on: true, level: 30 } : { on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
         dispatch({ t: 'set', p: set });
       },
     };
     return A;
-  }, []);
+  }, []); // eslint-disable-line
 
-  // Leaving Spotify for radio/TV/apps pauses it, so two things never play at once.
-  const prevKind = useRef(state.np.kind);
-  useEffect(() => {
-    if (prevKind.current === 'spotify' && state.np.kind !== 'spotify' && spotRef.current.state === 'playing') api.spotify('media_pause');
-    prevKind.current = state.np.kind;
-  }, [state.np.kind]);
-
-  return <Ctx.Provider value={{ s: state, A: api, status, liveCams, radio, spot, spotErr }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, radio }}>{children}</Ctx.Provider>;
 }

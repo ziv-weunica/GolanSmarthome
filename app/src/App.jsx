@@ -11,8 +11,8 @@ import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
 
 const KIOSK = isKiosk();
-// Sidebar connection dot: real Home Assistant status ('off' = local demo state).
-const CONN = { off: ['מקומי', '#8d8177'], connecting: ['מתחבר', '#f0a04b'], connected: ['מחובר', '#7fc49a'], error: ['מנותק', '#e5534b'], auth: ['מנותק', '#e5534b'] };
+// Sidebar connection dot: Shelly devices on the LAN ('web' = browser build, no LAN access; 'none' = nothing set up).
+const CONN = { web: ['מקומי', '#8d8177'], none: ['מקומי', '#8d8177'], ok: ['מחובר', '#7fc49a'], partial: ['חלקי', '#f0a04b'], offline: ['מנותק', '#e5534b'] };
 
 const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: Settings };
 
@@ -53,6 +53,7 @@ function Shell() {
   }, []);
   useEffect(() => { A.go(s.startScreen || 'home'); }, []); // eslint-disable-line
   useKiosk(KIOSK);
+  useEffect(() => { A.setIdle(saver); }, [saver]); // eslint-disable-line
   // Auto screensaver after 2 minutes without touch.
   useEffect(() => {
     if (!s.prefs.saverAuto || saver) return;
@@ -65,7 +66,7 @@ function Shell() {
   const nav = NAV.find((n) => n.id === s.screen) || NAV[0];
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
   const dim = s.prefs.night && isNight(now);
-  const [connLabel, connCol] = CONN[status] || CONN.off;
+  const [connLabel, connCol] = CONN[status] || CONN.web;
   const frame = KIOSK
     ? { width: 1280, height: 800, flex: 'none', transform: `scale(${scale})`, transformOrigin: 'center center' }
     : { width: 1328, height: 848, flex: 'none', padding: 24, borderRadius: 46, background: '#070606', boxShadow: '0 0 0 2px #2a2521,0 40px 120px rgba(0,0,0,.6)', transform: `scale(${scale})`, transformOrigin: 'center center' };

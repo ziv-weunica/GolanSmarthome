@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, MEMBERS, PHOTOS, PREFS, ROOMS } from '../data.js';
 import { Switch, Tabs, btnPrimary, mono } from '../ui.jsx';
+import { validIp } from '../shelly.js';
 
 const inp = { flex: 1, minWidth: 0, height: 38, borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: '#2a2420', color: '#f4ede4', padding: '0 12px', font: 'inherit', fontSize: 15, direction: 'rtl' };
 const ltr = { ...inp, direction: 'ltr', fontFamily: mono, fontSize: 13 };
 const ghost = { height: 38, flex: 'none', borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: 'transparent', cursor: 'pointer' };
-const STATUS = { off: ['לא מוגדר', '#8d8177'], connecting: ['מתחבר…', '#f0a04b'], connected: ['מחוברת', '#7fc49a'], error: ['שגיאת חיבור', '#e5534b'], auth: ['טוקן שגוי', '#e5534b'] };
+const STATUS = { web: ['לא זמין באתר', '#8d8177'], none: ['לא מוגדר', '#8d8177'], ok: ['הכל מחובר', '#7fc49a'], partial: ['חלק לא זמינים', '#f0a04b'], offline: ['לא זמין', '#e5534b'] };
 
 function General({ openSaver }) {
-  const { s, A, status, spot } = useHome();
-  const [st, col] = STATUS[status];
+  const { s, A, status } = useHome();
+  const [st, col] = STATUS[status] || STATUS.none;
+  const rows = [...s.lights, ...s.shades];
+  const set = rows.filter((x) => validIp(x.ip)), online = set.filter((x) => x.online).length;
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 18 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minHeight: 0 }}>
@@ -51,17 +54,18 @@ function General({ openSaver }) {
         </div>
         <div style={{ flex: 1, borderRadius: 22, background: '#1f1b18', padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>Home Assistant</h3>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>רשת</h3>
             <span style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: col }} />{st}</span>
           </div>
-          <input dir="ltr" placeholder="http://homeassistant.local:8123" value={s.ha.url} onChange={(e) => A.setHa({ url: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
-          <input dir="ltr" type="password" placeholder="Long-lived access token" value={s.ha.token} onChange={(e) => A.setHa({ token: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
-          <input dir="ltr" placeholder="media_player.living_room" value={s.ha.mediaEntity} onChange={(e) => A.setHa({ mediaEntity: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
-          <input dir="ltr" placeholder="alarm_control_panel.home" value={s.ha.alarmEntity} onChange={(e) => A.setHa({ alarmEntity: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
-          <span style={{ fontSize: 13, color: '#a89c8f', marginTop: 4 }}>ספוטיפיי: ישות ה-Spotify ב-HA, ושם הטאבלט כפי שהוא מופיע במכשירים של ספוטיפיי</span>
-          <input dir="ltr" placeholder="media_player.spotify_..." value={s.ha.spotifyEntity || ''} onChange={(e) => A.setHa({ spotifyEntity: e.target.value.trim() })} style={{ ...ltr, flex: 'none' }} />
-          <input dir="ltr" list="spotify-devices" placeholder="Tablet name in Spotify (e.g. Galaxy Tab)" value={s.ha.spotifyDevice || ''} onChange={(e) => A.setHa({ spotifyDevice: e.target.value })} style={{ ...ltr, flex: 'none' }} />
-          <datalist id="spotify-devices">{spot.sources.map((d) => <option key={d} value={d} />)}</datalist>
+          {status === 'web'
+            ? <span style={{ fontSize: 14, color: '#d9cfc4', lineHeight: 1.6 }}>שליטה זמינה רק באפליקציה. האתר לא יכול לפנות לרכיבי Shelly ברשת הביתית.</span>
+            : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+              {[['מחוברים', online, '#7fc49a'], ['לא זמינים', set.length - online, '#e5534b'], ['לא מוגדרים', rows.length - set.length, '#8d8177']].map(([label, n, c]) => (
+                <div key={label} style={{ borderRadius: 14, background: '#2a2420', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontFamily: mono, fontSize: 26, color: c }}>{n}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{label}</span>
+                </div>))}
+            </div>}
+          <span style={{ fontSize: 13, color: '#a89c8f', lineHeight: 1.6 }}>התאורה והתריסים מחוברים ישירות לרכיבי Shelly ברשת (רשת {s.net?.prefix || '10.100.102'}.x). מגדירים אותם ב"ניהול התקנים".</span>
         </div>
       </div>
     </div>
@@ -86,16 +90,15 @@ function Devices() {
         {extra}
         <button title="מחק" onClick={() => A.list(key, s[key].filter((y) => y.id !== d.id))} style={{ ...ghost, width: 38, color: '#e5534b', fontSize: 18 }}>×</button>
       </div>
-      <input dir="ltr" placeholder="entity_id" value={d.entity || ''} onChange={(e) => A.device(kind, d.id, { entity: e.target.value.trim() })} style={{ ...ltr, height: 30, fontSize: 12, flex: 'none' }} />
     </div>
   );
   const R = ROOMS.slice(1);
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr', gap: 16 }}>
-      <List title="תאורה" items={s.lights} onAdd={() => A.list('lights', [...s.lights, { id: Date.now(), room: 'סלון', name: 'תאורה חדשה', on: false, level: 50, entity: '' }])}
+      <List title="תאורה" items={s.lights} onAdd={() => A.list('lights', [...s.lights, { id: Date.now(), room: 'סלון', name: 'תאורה חדשה', on: false, level: 50, ip: '', ch: 0, kind: 'light', online: false }])}
         render={(d) => row('light', 'lights', d, <button onClick={() => A.device('light', d.id, { room: R[(R.indexOf(d.room) + 1) % R.length] })} style={{ ...ghost, width: 118, fontSize: 13, color: '#d9cfc4' }}>{d.room}</button>)} />
-      <List title="תריסים" items={s.shades} onAdd={() => A.list('shades', [...s.shades, { id: Date.now(), room: 'תריס חשמלי', name: 'תריס חדש', pos: 0, entity: '' }])} render={(d) => row('shade', 'shades', d)} />
-      <List title="מצלמות" items={s.cams} onAdd={() => A.list('cams', [...s.cams, { id: Date.now(), name: 'מצלמה חדשה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', entity: '' }])} render={(d) => row('cam', 'cams', d)} />
+      <List title="תריסים" items={s.shades} onAdd={() => A.list('shades', [...s.shades, { id: Date.now(), room: 'תריס חשמלי', name: 'תריס חדש', pos: 0, ip: '', ch: 0, online: false }])} render={(d) => row('shade', 'shades', d)} />
+      <List title="מצלמות" items={s.cams} onAdd={() => A.list('cams', [...s.cams, { id: Date.now(), name: 'מצלמה חדשה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', snapshot: '', app: 'com.smartaddx.vicohome' }])} render={(d) => row('cam', 'cams', d)} />
     </div>
   );
 }
