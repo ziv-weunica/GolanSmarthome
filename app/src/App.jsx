@@ -95,7 +95,7 @@ function Shell() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <button onClick={() => A.setArmed(!s.armed)} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, border: `1px solid ${s.armed ? 'rgba(229,83,75,.5)' : 'transparent'}`, background: s.armed ? 'rgba(229,83,75,.12)' : '#1f1b18', cursor: 'pointer', fontSize: 14 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}<span style={{ fontSize: 11, color: '#8d8177' }}>· לא מחובר</span>
                 </button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, background: '#1f1b18', fontSize: 14, color: '#d9cfc4' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>19° בהיר

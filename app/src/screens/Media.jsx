@@ -9,13 +9,15 @@ export function npInfo(np) {
   if (np.kind === 'tv') { const c = CHANNELS.find((x) => x.id === np.id) || CHANNELS[0]; return { kind: 'טלוויזיה · ערוץ ' + c.num, title: c.name, sub: 'שידור חי · טלוויזיה בסלון' }; }
   const a = APPS.find((x) => x.id === np.id) || APPS[0]; return { kind: 'סטרימינג', title: a.name, sub: 'ממשיכים לצפות · טלוויזיה בסלון' };
 }
+// Small tag on controls that don't reach a real device (TV, alarm).
+const NC = { fontSize: 11, padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(255,240,225,.18)', color: '#a89c8f' };
 const round = { borderRadius: '50%', border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
 export default function Media() {
   const { s, A, radio } = useHome();
   const info = npInfo(s.np);
   const isRadio = s.np.kind === 'radio';
-  // Radio streams on the tablet's speaker (see store.jsx); TV and apps go to the HA media player.
+  // Radio streams on the tablet's speaker (see store.jsx). TV and apps are not connected: local state only.
   const play = (kind, id) => A.set({ np: { kind, id }, playing: true });
   const step = (d) => {
     const list = isRadio ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
@@ -57,7 +59,7 @@ export default function Media() {
         <Tabs tabs={[['tv', 'טלוויזיה'], ['radio', 'רדיו'], ['spotify', 'ספוטיפיי']]} value={s.mediaTab} onChange={(v) => A.set({ mediaTab: v })} />
         {s.mediaTab === 'spotify' ? <SpotifyTab /> : s.mediaTab === 'tv' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <span style={{ fontSize: 14, color: '#a89c8f' }}>ערוצים בשידור חי</span>
+            <span style={{ fontSize: 14, color: '#a89c8f', display: 'flex', alignItems: 'center', gap: 10 }}>ערוצים בשידור חי<span style={NC}>לא מחובר</span></span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
               {CHANNELS.map((c) => (
                 <button key={c.id} onClick={() => play('tv', c.id)} style={{ ...item(s.np.kind === 'tv' && s.np.id === c.id), height: 92, borderRadius: 18, padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>

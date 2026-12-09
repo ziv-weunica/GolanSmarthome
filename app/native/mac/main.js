@@ -10,8 +10,8 @@ function createWindow() {
     width: 1280, height: 800, useContentSize: true, minWidth: 640, minHeight: 400,
     backgroundColor: '#14110f', title: 'Golan Smart Home', show: !SMOKE,
     webPreferences: {
-      // The page is a local file, so Home Assistant would see origin "null" and refuse it (CORS),
-      // and http:// HA would be mixed content. Turning web security off lets it reach HA directly,
+      // The page is a local file, so Shelly devices would see origin "null" and refuse it (CORS),
+      // and http:// devices would be mixed content. Turning web security off lets it reach them directly,
       // like the APK does. The window only ever loads the bundled app.
       webSecurity: false,
     },

@@ -4,26 +4,32 @@ React + Vite implementation of the Claude Design handoff (`../project/Golan Smar
 
     npm install && npm run dev      # or: npm run build
 
-## Home Assistant
-Settings → כללי → Home Assistant: enter the URL and a long-lived access token (live state over WebSocket, commands via REST).
-Settings → ניהול התקנים: set each light / shade / camera `entity_id` (light.*, cover.*, camera.*). Media player and alarm panel entities are in the same HA card.
-With no URL/token the app runs on local mock state. Config is stored in localStorage (the token too, so use a dedicated token).
-Home Assistant must allow the app's origin (`http: cors_allowed_origins`).
+## Lights and shades: Shelly, directly (APK only)
+The app talks straight to Shelly relays/dimmers/covers on the home network (10.100.102.0/24) over plain HTTP. No server, no cloud.
+- **APK only** (and the Mac test app). The GitHub Pages site is HTTPS, and browsers block it from calling `http://10.x` devices, so there the app shows "שליטה זמינה רק באפליקציה" and makes no device requests. Inside the APK, Capacitor's built-in native HTTP (`CapacitorHttp` in `capacitor.config.json`) avoids CORS.
+- Each Shelly must have **no device password** (Shelly app → device → Settings → Authentication off). Password-protected devices are not supported.
+- Give each Shelly a **fixed IP**: a DHCP reservation in the router, so its address never changes.
+- Supported: Gen1 (`/relay`, `/light`, `/roller`, status at `/status`) and Gen2+/Plus/Pro/Gen3/Gen4 (RPC: `Switch.Set`, `Light.Set`, `Cover.GoToPosition`, status at `Shelly.GetStatus`). The generation is detected from `/shelly`. Covers must be calibrated in the Shelly app so positions work.
+- Settings are locked with a 4-digit PIN (set on first visit; stored only as a SHA-256 hash). It locks again when you leave Settings or after 2 minutes without a touch. Forgot the PIN: Android Settings → Apps → Golan Smart Home → Storage → Clear data (this resets all settings).
+- Settings → ניהול התקנים: each light/shade has an IP and a channel (0 for single-channel devices; 0/1 for a 2-channel device like the Plus 2PM), a status dot (מחובר / לא זמין / לא מוגדר) and "בדוק" (a light blinks once and its type, dimmer or relay, is detected). "סרוק רשת" checks every address of the network prefix (editable, default `10.100.102`) and lists the Shelly devices it finds with their channels: "הוסף כתאורה" / "הוסף כתריס".
+- Live state: the app asks each device for its status every 3 seconds (every 15 seconds while the screensaver is on), one request per device even when it drives two rows, so changes from the wall switch show up. A device that doesn't answer within 2.5 seconds is shown as "לא זמין"; the app keeps working and it recovers by itself.
+- Scenes send their commands to all devices at once; one that fails doesn't stop the others.
+- Not connected to anything (local state only, marked "לא מחובר"): the TV and the alarm.
+
+## Cameras
+- The VicoHome camera has no local access, so the camera screen shows a "פתח ב־VicoHome" button (APK only) that opens the VicoHome app (`com.smartaddx.vicohome`). Android's Back button returns to the home app.
+- For a future camera with a local snapshot URL: Settings → ניהול התקנים → מצלמות → enter the image URL (`http://…/snapshot.jpg`); the camera screen then shows it, refreshed every 2 seconds.
+
+## Tests
+    node --test app/tests/*.test.mjs   # from the repo root: Shelly URLs/status parsing (sample JSON), migration, PIN
 
 ## Radio
-- Radio stations stream live on the tablet's own speaker (not through Home Assistant). Stream URLs are in `app/src/data.js` → `STATIONS` (`url`).
+- Radio stations stream live on the tablet's own speaker. Stream URLs are in `app/src/data.js` → `STATIONS` (`url`).
 - The radio never starts by itself when the app opens; it plays only after a tap on a station / play, or a scene (e.g. ערב).
-- TV channels and apps still go to the Home Assistant media player.
+- TV channels and streaming apps are not connected to anything (local state only).
 
 ## Spotify
-Media → ספוטיפיי lists your playlists; a tap plays one on the tablet (through its speaker or the Bluetooth speaker paired to it). The app is a remote: Spotify itself plays in the Spotify app on the tablet (Spotify Connect), controlled through Home Assistant's Spotify integration. Needs Spotify Premium.
-1. Spotify developer dashboard (developer.spotify.com/dashboard) → Create app: redirect URI `https://my.home-assistant.io/redirect/oauth`, API "Web API". Copy the Client ID and Client secret.
-2. Home Assistant → Settings → Devices & services → Add integration → Spotify: enter the Client ID/secret, log in to Spotify and allow access. This creates `media_player.spotify_<name>`.
-3. On the tablet: install the Spotify app and log in with the same account. In Android settings set Spotify's battery usage to "Unrestricted", so it stays available as a Spotify Connect device while the home app is in front.
-4. In the app: Settings → Home Assistant card → enter the Spotify entity and pick the tablet's name from the device list (as Spotify shows it).
-- Before playing, the app moves Spotify to that device. If Spotify isn't listed there (HA refreshes Spotify's device list only every 5 minutes), the app reloads the Spotify integration once to refresh it; if the device still isn't there it shows a message instead of playing on another device.
-- Starting radio, TV or an app pauses Spotify. Scenes that stop media (יציאה מהבית, לילה טוב) pause it too.
-- On the Mac test app, pick the Mac's own Spotify app as the device to hear it there (the setting is separate per install).
+Media → ספוטיפיי has a button that opens the Spotify app on the tablet (APK only); Android's Back button returns to the home app.
 
 ## Tablet kiosk mode
 - On automatically inside the Android APK; in a browser add `?kiosk` to the URL (e.g. `https://ziv-weunica.github.io/GolanSmarthome/?kiosk`).
@@ -36,13 +42,13 @@ Media → ספוטיפיי lists your playlists; a tap plays one on the tablet (
 - Built by `.github/workflows/android.yml` on every push to `main` and every PR that touches `app/`, or manually (Actions → Build Android APK → Run workflow).
 - Download: open the workflow run → Artifacts → `golan-smart-home-apk` (a zip with `app-debug.apk`). Copy it to the tablet and install it (allow "install unknown apps" for the file manager/browser you use).
 - Capacitor is installed only in CI, so `package.json` and the web build/GitHub Pages are unchanged. The `android/` project is generated fresh on each build (it is git-ignored); native kiosk tweaks live in `native/android/` and are copied in by the workflow.
-- Inside the APK the page origin is `http://localhost`: add it to Home Assistant `http: cors_allowed_origins`.
-- The APK can reach Home Assistant over plain `http://` on the local network (cleartext and mixed content are allowed).
+- The APK reaches Shelly devices over plain `http://` on the local network (cleartext allowed, native HTTP so no CORS).
+- The workflow adds `<queries>` for VicoHome and Spotify to the Android manifest (Android 11+ hides other apps otherwise), and the native `MainActivity` exposes `window.GolanNative.openApp(package)` to open them.
 
 ## Mac app (for testing before the tablet)
 - Built by `.github/workflows/mac.yml` (same triggers as the APK). Download: workflow run → Artifacts → `golan-smart-home-mac` (a zip with `Golan-Smart-Home.dmg`). One app for Apple Silicon and Intel Macs.
 - Install: open the .dmg and drag "Golan Smart Home" to Applications. The app is not signed with an Apple Developer ID, so the first launch is blocked: open System Settings → Privacy & Security → "Open Anyway", or run `xattr -dr com.apple.quarantine "/Applications/Golan Smart Home.app"` once.
 - It is an Electron window showing the same 1280×800 tablet screen (kiosk layout, scaled to the window; it does not go full screen by itself). Radio plays on the Mac's speakers.
-- Settings and the HA token are stored by the Mac app separately from the browser and the tablet.
-- It reaches Home Assistant directly (web security is off in this window, which only loads the bundled app), so no CORS entry is needed for it.
+- Settings are stored by the Mac app separately from the browser and the tablet.
+- It reaches Shelly devices on the LAN directly (web security is off in this window, which only loads the bundled app).
 - Source: `native/mac/` (Electron main process + electron-builder config); Electron is installed only in CI.
