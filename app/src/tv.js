@@ -1,4 +1,5 @@
-// TV channels from an M3U playlist whose link is set in Settings → כללי → טלוויזיה.
+// TV channels from an M3U playlist (a link, or a file chosen on the tablet) set in Settings → כללי → טלוויזיה.
+// A plain text file also works: one channel per line, "name, url" (or "name | url", or just the url).
 // Pure helpers (tested with node --test) + the fetch with a cache.
 import { get } from './shelly.js';
 
@@ -7,7 +8,8 @@ const attr = (line, name) => { const m = line.match(new RegExp(`${name}="([^"]*)
 const abs = (u, base) => { try { return new URL(u, base || undefined).href; } catch { return ''; } };
 const MAX = 1500;
 
-// M3U / M3U8 playlist text -> [{ id, name, url, logo, group }]. Only http(s) streams, one per URL, in file order.
+const URL_IN = /(https?:\/\/\S+)\s*$/i;
+// M3U / M3U8 playlist or plain text -> [{ id, name, url, logo, group }]. Only http(s) streams, one per URL, in file order.
 export function parseM3U(text, base = '') {
   if (typeof text !== 'string') return [];
   const out = [], seen = new Set();
@@ -22,7 +24,10 @@ export function parseM3U(text, base = '') {
     }
     if (/^#EXTGRP:/i.test(line)) { if (info && !info.group) info.group = clean(line.slice(8)); continue; }
     if (line.startsWith('#')) continue;
-    const url = abs(line, base);
+    // Plain text: "name, url" / "name | url" / "name<tab>url" on one line.
+    const inl = !info && line.match(URL_IN);
+    if (inl && inl.index > 0) info = { name: clean(line.slice(0, inl.index).replace(/[\s,;|=:\t-]+$/, '')), logo: '', group: '' };
+    const url = abs(inl ? inl[1] : line, base);
     if (/^https?:\/\//i.test(url) && !seen.has(url)) {
       seen.add(url);
       const name = info?.name || info?.tvgName || decodeURIComponent(url.split('/').pop().split('?')[0] || '') || url;
@@ -43,12 +48,24 @@ const DAY = 24 * 3600 * 1000;
 export function readChannels(src) {
   try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); return c && c.src === src && Array.isArray(c.list) ? c : null; } catch { return null; }
 }
+// A playlist / text file chosen on the tablet: parsed once and kept in the cache (there is no link to download it again).
+// Returns { src, list, error }; src ('file:<name>') goes into state.tvM3u.
+export const FILE = 'file:';
+export function saveFileChannels(name, text) {
+  const list = parseM3U(text);
+  if (!list.length) return { src: '', list: [], error: 'בקובץ לא נמצאו ערוצים (צריך M3U, או שורה לכל ערוץ: שם, קישור).' };
+  const src = FILE + (clean(name) || 'channels.txt');
+  try { localStorage.setItem(CACHE, JSON.stringify({ src, at: Date.now(), list })); } catch { return { src: '', list: [], error: 'הקובץ גדול מדי לשמירה בטאבלט.' }; }
+  return { src, list, error: '' };
+}
+
 // The playlist's channels: from the cache when it's from the same link and under a day old, else downloaded.
 // Resolves to { list, error }: error is '' on success; on a failed download the older cached list is kept.
 export async function loadChannels(src, { force = false } = {}) {
   src = clean(src);
   if (!src) return { list: [], error: '' };
   const cached = readChannels(src);
+  if (src.startsWith(FILE)) return cached?.list.length ? { list: cached.list, error: '' } : { list: [], error: 'קובץ הערוצים לא נמצא בטאבלט. טענו אותו שוב בהגדרות.' };
   if (!force && cached?.list.length && Date.now() - cached.at < DAY) return { list: cached.list, error: '' };
   const text = await get(src, 15000, true);
   const list = parseM3U(text || '', src);

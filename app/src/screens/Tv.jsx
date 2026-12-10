@@ -32,7 +32,7 @@ export function TvTab({ item, channels, playChannel }) {
   const [g, setG] = useState('');
   if (!s.tvM3u) return (
     <div style={{ borderRadius: 18, border: '1px solid rgba(255,240,225,.12)', padding: '18px 20px', fontSize: 15, lineHeight: 1.6, color: '#d9cfc4', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-      <span>עדיין לא הוגדרה רשימת ערוצים. מוסיפים קישור לקובץ M3U בהגדרות → כללי → טלוויזיה.</span>
+      <span>עדיין לא הוגדרה רשימת ערוצים. בהגדרות → כללי → טלוויזיה מוסיפים קישור לרשימת M3U, או טוענים קובץ מהטאבלט (M3U, או קובץ טקסט עם שורה לכל ערוץ: שם, קישור).</span>
       <button onClick={() => A.go('settings')} style={{ height: 40, padding: '0 18px', borderRadius: 20, border: 0, background: AMBER, color: '#14110f', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>להגדרות</button>
     </div>);
   const groups = groupsOf(channels.list);

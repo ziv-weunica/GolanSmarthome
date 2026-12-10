@@ -44,3 +44,19 @@ test('bare URL list and junk', () => {
   assert.deepEqual(parseM3U('<html>not a playlist</html>'), []);
   assert.deepEqual(parseM3U(null), []);
 });
+
+test('plain text: "name, url" / "name | url" / url only, comments skipped', () => {
+  const txt = '# my channels\nכאן 11, https://kan.example/11.m3u8\nערוץ 12 | http://x.example/12/index.m3u8?a=1\ni24 News\thttps://i24.example/live.m3u8\nhttps://bare.example/live/ch.m3u8\nשורה בלי קישור\n';
+  const l = parseM3U(txt);
+  assert.deepEqual(l.map((c) => [c.name, c.url]), [
+    ['כאן 11', 'https://kan.example/11.m3u8'],
+    ['ערוץ 12', 'http://x.example/12/index.m3u8?a=1'],
+    ['i24 News', 'https://i24.example/live.m3u8'],
+    ['ch.m3u8', 'https://bare.example/live/ch.m3u8'],
+  ]);
+});
+
+test('EXTINF name wins over an inline-looking URL line', () => {
+  const l = parseM3U('#EXTM3U\n#EXTINF:-1,שם מהרשימה\nhttps://a.example/1.m3u8\n');
+  assert.equal(l[0].name, 'שם מהרשימה');
+});
