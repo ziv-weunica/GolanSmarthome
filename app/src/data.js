@@ -71,7 +71,8 @@ export const DEFAULTS = {
   // Radio favourites (shown first; the full list comes from Radio Browser). Starts with the built-in stations.
   radioFavs: STATIONS.map((x) => ({ id: x.id, name: x.name, url: x.url, logo: '', genre: x.genre, freq: x.freq })),
   mediaTab: 'radio', np: { kind: 'radio', id: 'glz' }, playing: true, volume: 45,
-  tvM3u: '', // link to an M3U playlist of TV channels (Settings → כללי → טלוויזיה)
+  tvM3u: '', // TV channels source: an M3U link, or 'file:<name>' for a file loaded on the tablet (Settings → ערוצים)
+  tvPrefs: { hidden: [], hiddenGroups: [] }, // channels / categories hidden from the Media screen
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
   prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2 },

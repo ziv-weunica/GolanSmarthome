@@ -81,3 +81,16 @@ https://a.example/4.m3u8
     ['Four', 'https://a.example/4.m3u8', undefined, undefined],
   ]);
 });
+
+test('hidden channels / categories and custom icons', async () => {
+  const { applyTvPrefs, toggleTvPref } = await import('../src/tv.js');
+  const list = [{ id: 'a', name: 'A', group: 'חדשות', logo: 'x' }, { id: 'b', name: 'B', group: 'ילדים', logo: '' }, { id: 'c', name: 'C', group: '' }, { id: 'd', name: 'D', group: 'חדשות' }];
+  let p = toggleTvPref(undefined, 'channel', 'd');
+  p = toggleTvPref(p, 'group', 'ילדים');
+  assert.deepEqual(p, { hidden: ['d'], hiddenGroups: ['ילדים'] });
+  const v = applyTvPrefs(list, p, { a: 'data:image/png;base64,AAA' });
+  assert.deepEqual(v.map((c) => [c.id, c.logo]), [['a', 'data:image/png;base64,AAA'], ['c', undefined]]);
+  assert.equal(list[0].logo, 'x', 'input untouched');
+  assert.deepEqual(applyTvPrefs(list, toggleTvPref(p, 'group', 'ילדים'), {}).map((c) => c.id), ['a', 'b', 'c']);
+  assert.deepEqual(applyTvPrefs(list, { hiddenGroups: [''] }).map((c) => c.id), ['a', 'b', 'd'], "'' hides channels without a category");
+});

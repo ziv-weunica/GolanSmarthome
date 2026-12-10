@@ -1,60 +1,16 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, MEMBERS, PHOTOS, PREFS, ROOMS } from '../data.js';
 import { Switch, Tabs, btnPrimary, chip, mono } from '../ui.jsx';
 import { channelsOf, get, probe, statusUrl, validIp } from '../shelly.js';
 import { canLan } from '../kiosk.js';
 import Scan from './Scan.jsx';
-import { FILE, loadChannels, readChannels, saveFileChannels } from '../tv.js';
+import TvAdmin from './TvAdmin.jsx';
 
 const inp = { flex: 1, minWidth: 0, height: 38, borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: '#2a2420', color: '#f4ede4', padding: '0 12px', font: 'inherit', fontSize: 15, direction: 'rtl' };
 const ltr = { ...inp, direction: 'ltr', fontFamily: mono, fontSize: 13 };
 const ghost = { height: 38, flex: 'none', borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: 'transparent', cursor: 'pointer' };
 const STATUS = { web: ['לא זמין באתר', '#8d8177'], none: ['לא מוגדר', '#8d8177'], ok: ['הכל מחובר', '#7fc49a'], partial: ['חלק לא זמינים', '#f0a04b'], offline: ['לא זמין', '#e5534b'] };
-
-// Media → טלוויזיה shows the channels of an M3U playlist: its link is set here.
-function TvSource() {
-  const { s, A } = useHome();
-  const isFile = (s.tvM3u || '').startsWith(FILE);
-  const [url, setUrl] = useState(isFile ? '' : s.tvM3u || '');
-  const [st, setSt] = useState(() => { const c = readChannels(s.tvM3u); return c ? { n: c.list.length, msg: '' } : { n: 0, msg: '' }; });
-  const [busy, setBusy] = useState(false);
-  const fileRef = useRef(null);
-  const load = async () => {
-    const src = url.trim();
-    if (!src && isFile) return; // keep the file until another source is chosen
-    A.set({ tvM3u: src });
-    if (!src) { setSt({ n: 0, msg: '' }); return; }
-    setBusy(true);
-    const r = await loadChannels(src, { force: true });
-    setBusy(false); setSt({ n: r.list.length, msg: r.error });
-  };
-  // A playlist or a plain text file (one channel per line: name, link) chosen on the tablet.
-  const pick = (e) => {
-    const f = e.target.files?.[0]; e.target.value = '';
-    if (!f) return;
-    if (f.size > 5 * 1024 * 1024) { setSt({ n: 0, msg: 'הקובץ גדול מדי (עד 5MB).' }); return; }
-    setBusy(true);
-    f.text().then((text) => {
-      const r = saveFileChannels(f.name, text);
-      if (r.src) { A.set({ tvM3u: r.src }); setUrl(''); }
-      setSt({ n: r.list.length, msg: r.error });
-    }, () => setSt({ n: 0, msg: 'לא הצלחנו לקרוא את הקובץ.' })).finally(() => setBusy(false));
-  };
-  const sub = busy ? 'טוען…' : st.msg ? st.msg
-    : isFile ? `מקובץ ${s.tvM3u.slice(FILE.length)} · ${st.n} ערוצים`
-    : s.tvM3u ? `${st.n} ערוצים נטענו` : 'קישור לרשימת M3U, או קובץ (M3U או טקסט: שם, קישור בכל שורה)';
-  return (
-    <div style={{ borderRadius: 22, background: '#1f1b18', padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>טלוויזיה</h3><span style={{ fontSize: 13, color: st.msg && !busy ? '#f3b1ab' : '#a89c8f' }}>{sub}</span></div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') load(); }} placeholder="https://…/channels.m3u" style={ltr} />
-        <button onClick={load} disabled={busy || (!url.trim() && isFile)} style={{ ...btnPrimary, height: 38, flex: 'none', opacity: busy || (!url.trim() && isFile) ? 0.6 : 1 }}>{s.tvM3u && url.trim() === s.tvM3u ? 'רענן' : 'שמור וטען'}</button>
-        <button onClick={() => fileRef.current?.click()} disabled={busy} style={{ ...ghost, padding: '0 14px', color: '#f4ede4', fontSize: 14 }}>מקובץ…</button>
-        <input ref={fileRef} type="file" accept=".m3u,.m3u8,.txt,text/plain,audio/x-mpegurl,application/vnd.apple.mpegurl,application/x-mpegurl" onChange={pick} style={{ display: 'none' }} />
-      </div>
-    </div>);
-}
 
 function General({ openSaver }) {
   const { s, A, status } = useHome();
@@ -108,7 +64,6 @@ function General({ openSaver }) {
               <Switch on={s.prefs[p.k]} onClick={() => A.set({ prefs: { ...s.prefs, [p.k]: !s.prefs[p.k] } })} />
             </div>))}
         </div>
-        <TvSource />
         <div style={{ flex: 1, borderRadius: 22, background: '#1f1b18', padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>רשת</h3>
@@ -217,10 +172,10 @@ export default function Settings({ openSaver }) {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Tabs tabs={[['general', 'כללי'], ['devices', 'ניהול התקנים']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
+        <Tabs tabs={[['general', 'כללי'], ['devices', 'ניהול התקנים'], ['tv', 'ערוצים']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
         {tab === 'devices' && <button onClick={() => setScan(!scan)} style={btnPrimary}>{scan ? 'חזרה להתקנים' : 'סרוק רשת'}</button>}
       </div>
-      {tab === 'general' ? <General openSaver={openSaver} /> : scan ? <Scan /> : <Devices />}
+      {tab === 'general' ? <General openSaver={openSaver} /> : tab === 'tv' ? <TvAdmin /> : scan ? <Scan /> : <Devices />}
     </div>
   );
 }

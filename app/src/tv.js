@@ -86,3 +86,30 @@ export async function loadChannels(src, { force = false } = {}) {
   const error = text == null ? 'לא הצלחנו להוריד את הקובץ. בדקו את הקישור והחיבור לאינטרנט.' : 'הקובץ לא נראה כמו רשימת M3U עם ערוצים.';
   return { list: cached?.list || [], error };
 }
+
+// ---- What the family sees: hidden channels / categories and custom icons (Settings → ערוצים) ----
+// prefs = { hidden: [channel id], hiddenGroups: [group name; '' = no category] } (in the app state);
+// logos = { [channel id]: image data URL } (own storage key, so the big images aren't rewritten on every state change).
+export function applyTvPrefs(list, prefs, logos) {
+  const hid = new Set(prefs?.hidden || []), hg = new Set(prefs?.hiddenGroups || []);
+  return (list || []).filter((c) => !hid.has(c.id) && !hg.has(c.group || ''))
+    .map((c) => (logos?.[c.id] ? { ...c, logo: logos[c.id] } : c));
+}
+// Show/hide one channel or a whole category: returns the new prefs.
+export function toggleTvPref(prefs, kind, key) {
+  const p = { hidden: [...(prefs?.hidden || [])], hiddenGroups: [...(prefs?.hiddenGroups || [])] };
+  const k = kind === 'group' ? 'hiddenGroups' : 'hidden';
+  p[k] = p[k].includes(key) ? p[k].filter((x) => x !== key) : [...p[k], key];
+  return p;
+}
+
+const LOGOS = 'golan-smart-home/tv-logos';
+export function readLogos() { try { return JSON.parse(localStorage.getItem(LOGOS) || '{}') || {}; } catch { return {}; } }
+// Set (or, with '', remove) a channel's custom icon. Returns false when there is no room left to store it.
+export function setLogo(id, dataUrl) {
+  const all = readLogos();
+  if (dataUrl) all[id] = dataUrl; else delete all[id];
+  try { localStorage.setItem(LOGOS, JSON.stringify(all)); } catch { return false; }
+  try { window.dispatchEvent(new Event('golan:tvlogos')); } catch {}
+  return true;
+}

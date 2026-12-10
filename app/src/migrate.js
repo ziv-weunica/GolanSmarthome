@@ -17,6 +17,7 @@ export function migrate(saved) {
   if (s.np?.kind === 'spotify') { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
   // The fake TV channels / streaming apps were replaced by channels from an M3U playlist (they carry a stream url).
   if (s.np?.kind === 'app' || (s.np?.kind === 'tv' && !s.np.url)) { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
+  if ('tvPrefs' in s && (!s.tvPrefs || typeof s.tvPrefs !== 'object' || !Array.isArray(s.tvPrefs.hidden) || !Array.isArray(s.tvPrefs.hiddenGroups))) delete s.tvPrefs;
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
   return s;

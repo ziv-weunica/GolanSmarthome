@@ -1,8 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER } from '../data.js';
 import { serif } from '../ui.jsx';
-import { groupsOf, loadChannels, readChannels } from '../tv.js';
+import { applyTvPrefs, groupsOf, loadChannels, readChannels, readLogos } from '../tv.js';
 
 const norm = (x) => String(x || '').toLowerCase();
 const muted = { fontSize: 14, color: '#8d8177' };
@@ -16,10 +16,24 @@ export function useChannels(src) {
     loadChannels(src, { force }).then((r) => setSt({ state: r.error ? 'error' : 'ok', list: r.list, error: r.error }));
   };
   useEffect(() => { load(false); }, [src]); // eslint-disable-line
-  return { ...st, reload: () => load(true) };
+  return { ...st, reload: () => load(true), refresh: () => load(false) };
 }
 
-const Logo = ({ c, size }) => (
+// Custom channel icons (Settings → ערוצים), kept in their own storage key; updates live.
+export function useTvLogos() {
+  const [logos, setLogos] = useState(readLogos);
+  useEffect(() => { const on = () => setLogos(readLogos()); window.addEventListener('golan:tvlogos', on); return () => window.removeEventListener('golan:tvlogos', on); }, []);
+  return logos;
+}
+// The channels the family sees: hidden ones / categories removed, custom icons applied.
+export function useVisibleChannels(s) {
+  const channels = useChannels(s.tvM3u);
+  const logos = useTvLogos();
+  const list = useMemo(() => applyTvPrefs(channels.list, s.tvPrefs, logos), [channels.list, s.tvPrefs, logos]);
+  return { ...channels, list, total: channels.list.length, logos };
+}
+
+export const Logo = ({ c, size }) => (
   <span style={{ position: 'relative', width: size, height: size, flex: 'none', borderRadius: 12, overflow: 'hidden', background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: size * 0.42, color: AMBER }}>
     {(c.name || '?')[0]}
     {c.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#2a2420', padding: 4, boxSizing: 'border-box' }} />}
@@ -32,7 +46,7 @@ export function TvTab({ item, channels, playChannel }) {
   const [g, setG] = useState('');
   if (!s.tvM3u) return (
     <div style={{ borderRadius: 18, border: '1px solid rgba(255,240,225,.12)', padding: '18px 20px', fontSize: 15, lineHeight: 1.6, color: '#d9cfc4', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-      <span>עדיין לא הוגדרה רשימת ערוצים. בהגדרות → כללי → טלוויזיה מוסיפים קישור לרשימת M3U, או טוענים קובץ מהטאבלט (M3U, או קובץ טקסט עם שורה לכל ערוץ: שם, קישור).</span>
+      <span>עדיין לא הוגדרה רשימת ערוצים. בהגדרות → ערוצים מוסיפים קישור לרשימת M3U, או טוענים קובץ מהטאבלט (M3U, או קובץ טקסט עם שורה לכל ערוץ: שם, קישור).</span>
       <button onClick={() => A.go('settings')} style={{ height: 40, padding: '0 18px', borderRadius: 20, border: 0, background: AMBER, color: '#14110f', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>להגדרות</button>
     </div>);
   const groups = groupsOf(channels.list);
@@ -53,7 +67,8 @@ export function TvTab({ item, channels, playChannel }) {
           <span style={{ fontSize: 14, color: '#f3b1ab', display: 'flex', gap: 10, alignItems: 'center' }}>{channels.error}
             <button onClick={channels.reload} style={{ border: 0, background: 'transparent', color: AMBER, cursor: 'pointer', fontSize: 14 }}>נסה שוב</button></span>)}
         {channels.state === 'loading' && !channels.list.length ? <span style={muted}>טוען ערוצים…</span>
-          : !list.length ? (channels.list.length ? <span style={muted}>אין ערוצים שמתאימים לחיפוש</span> : null)
+          : !list.length ? (channels.list.length ? <span style={muted}>אין ערוצים שמתאימים לחיפוש</span>
+            : channels.total ? <span style={muted}>כל הערוצים מוסתרים. בוחרים מה להציג בהגדרות → ערוצים.</span> : null)
           : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
             {list.map((c) => {
               const on = s.np.kind === 'tv' && s.np.url === c.url;

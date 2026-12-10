@@ -4,7 +4,7 @@ import { loadStations, nextStation } from '../radio.js';
 import { isNative, openApp } from '../kiosk.js';
 import { useHome } from '../store.jsx';
 import { STATIONS, AMBER } from '../data.js';
-import { TvPanel, TvTab, useChannels } from './Tv.jsx';
+import { TvPanel, TvTab, useVisibleChannels } from './Tv.jsx';
 import { Range, Tabs, chip, mono, serif, sel } from '../ui.jsx';
 
 export function npInfo(np) {
@@ -110,7 +110,7 @@ export default function Media() {
   const sounding = isRadio && s.playing && radio === 'playing'; // the stream is really playing
   // Radio streams on the tablet's speaker (see store.jsx); a TV channel plays in the media card (Tv.jsx).
   const playChannel = (c) => A.set({ np: { kind: 'tv', ...c }, playing: true });
-  const channels = useChannels(s.tvM3u);
+  const channels = useVisibleChannels(s); // hidden channels / categories removed, custom icons applied
   // TV only plays while this screen is open: leaving it pauses the channel.
   const sRef = useRef(s); sRef.current = s;
   useEffect(() => () => { if (sRef.current.np.kind === 'tv') A.setPlaying(false); }, []); // eslint-disable-line
@@ -148,7 +148,7 @@ export default function Media() {
   );
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
-      {isTv ? <div style={{ display: 'flex', minHeight: 0 }}><TvPanel np={s.np} playing={s.playing} volume={s.volume} label={s.playing ? 'שידור חי · ' : 'מושהה · '} controls={controls} /></div> : (
+      {isTv ? <div style={{ display: 'flex', minHeight: 0 }}><TvPanel np={channels.logos[s.np.id] ? { ...s.np, logo: channels.logos[s.np.id] } : s.np} playing={s.playing} volume={s.volume} label={s.playing ? 'שידור חי · ' : 'מושהה · '} controls={controls} /></div> : (
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
         <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
