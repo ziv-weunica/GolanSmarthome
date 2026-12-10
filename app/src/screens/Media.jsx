@@ -29,8 +29,8 @@ function useAudioOutput() {
 const EQ_N = 36;
 const EQ_BARS = Array.from({ length: EQ_N }, (_, i) => ({
   h: 0.35 + 0.65 * Math.sin((Math.PI * (i + 0.5)) / EQ_N) * (0.75 + 0.25 * (((i * 7) % 5) / 4)),
-  dur: 0.65 + ((i * 37) % 9) / 10,
-  delay: -((i * 53) % 13) / 10,
+  dur: 1.2 + ((i * 37) % 9) / 6, // 1.2–2.5s per swing: calm, not jittery
+  delay: -((i * 53) % 13) / 5,
 }));
 export function Equalizer({ active, height = 52, bars = EQ_BARS, gap = 4, width = 'auto' }) {
   return (
@@ -43,7 +43,7 @@ export function Equalizer({ active, height = 52, bars = EQ_BARS, gap = 4, width 
         </span>))}
     </div>);
 }
-const MINI_BARS = [{ h: 0.7, dur: 0.7, delay: -0.2 }, { h: 1, dur: 0.95, delay: -0.6 }, { h: 0.8, dur: 0.8, delay: -0.4 }, { h: 0.6, dur: 1.1, delay: -0.1 }];
+const MINI_BARS = [{ h: 0.7, dur: 1.3, delay: -0.4 }, { h: 1, dur: 1.7, delay: -1.1 }, { h: 0.8, dur: 1.45, delay: -0.7 }, { h: 0.6, dur: 2, delay: -0.2 }];
 
 // The Israeli station list from Radio Browser (cached for a day). state: 'loading' | 'ok' | 'error'.
 function useStations() {
