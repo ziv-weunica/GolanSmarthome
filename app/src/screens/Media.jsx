@@ -1,18 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { outputLabel, pickOutput, readOutputs } from '../audio.js';
 import { loadStations, nextStation } from '../radio.js';
 import { isNative, openApp } from '../kiosk.js';
 import { useHome } from '../store.jsx';
-import { APPS, CHANNELS, STATIONS, AMBER } from '../data.js';
+import { STATIONS, AMBER } from '../data.js';
+import { TvPanel, TvTab, useChannels } from './Tv.jsx';
 import { Range, Tabs, chip, mono, serif, sel } from '../ui.jsx';
 
 export function npInfo(np) {
   if (np.kind === 'radio') { const r = np.name ? np : STATIONS.find((x) => x.id === np.id) || STATIONS[0]; return { kind: 'רדיו' + (r.freq ? ' · ' + r.freq : ''), title: r.name, sub: r.genre || '' }; }
-  if (np.kind === 'tv') { const c = CHANNELS.find((x) => x.id === np.id) || CHANNELS[0]; return { kind: 'טלוויזיה · ערוץ ' + c.num, title: c.name, sub: 'שידור חי · טלוויזיה בסלון' }; }
-  const a = APPS.find((x) => x.id === np.id) || APPS[0]; return { kind: 'סטרימינג', title: a.name, sub: 'ממשיכים לצפות · טלוויזיה בסלון' };
+  return { kind: 'טלוויזיה' + (np.group ? ' · ' + np.group : ''), title: np.name || 'טלוויזיה', sub: 'שידור חי' };
 }
-// Small tag on controls that don't reach a real device (TV, alarm).
-const NC = { fontSize: 11, padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(255,240,225,.18)', color: '#a89c8f' };
 // Where the sound goes (APK: asks Android every 3 s while this screen is open; web: unknown).
 function useAudioOutput() {
   const [out, setOut] = useState(() => pickOutput(readOutputs()));
@@ -107,10 +105,15 @@ export default function Media() {
   const { s, A, radio } = useHome();
   const info = npInfo(s.np);
   const isRadio = s.np.kind === 'radio';
+  const isTv = s.np.kind === 'tv' && !!s.np.url;
   const out = useAudioOutput();
   const sounding = isRadio && s.playing && radio === 'playing'; // the stream is really playing
-  // Radio streams on the tablet's speaker (see store.jsx). TV and apps are not connected: local state only.
-  const play = (kind, id) => A.set({ np: { kind, id }, playing: true });
+  // Radio streams on the tablet's speaker (see store.jsx); a TV channel plays in the media card (Tv.jsx).
+  const playChannel = (c) => A.set({ np: { kind: 'tv', ...c }, playing: true });
+  const channels = useChannels(s.tvM3u);
+  // TV only plays while this screen is open: leaving it pauses the channel.
+  const sRef = useRef(s); sRef.current = s;
+  useEffect(() => () => { if (sRef.current.np.kind === 'tv') A.setPlaying(false); }, []); // eslint-disable-line
   const playStation = (st) => A.set({ np: { kind: 'radio', ...st }, playing: true });
   // Radio: next/previous favourite (or, for a station that isn't one, the next in the full list).
   const stations = useStations();
@@ -122,16 +125,30 @@ export default function Media() {
       if (n) playStation(n);
       return;
     }
-    const list = s.np.kind === 'tv' ? CHANNELS : APPS;
-    const i = list.findIndex((x) => x.id === s.np.id);
-    play(s.np.kind, list[(i + d + list.length) % list.length].id);
+    const n = nextStation(channels.list, s.np.id, d);
+    if (n) playChannel(n);
   };
   const stateLabel = isRadio && radio === 'error' ? 'לא זמין · '
     : isRadio && s.playing && radio === 'loading' ? 'מתחבר לשידור… · '
     : s.playing ? 'מתנגן עכשיו · ' : 'מושהה · ';
   const item = (on) => { const c = sel(on); return { border: `1px solid ${c.border}`, background: c.bg, cursor: 'pointer' }; };
+  const controls = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <button onClick={() => step(-1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-10-7z" /></svg></button>
+      <button onClick={() => A.setPlaying(!s.playing)} style={{ width: 72, height: 72, borderRadius: '50%', border: 0, background: AMBER, color: '#14110f', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d={s.playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg></button>
+      <button onClick={() => step(1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10-7z" /></svg></button>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, marginRight: 10 }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6" /></svg>
+        <div style={{ position: 'relative', flex: 1, height: 8, borderRadius: 4, background: 'rgba(255,240,225,.2)' }}>
+          <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: s.volume + '%', borderRadius: 4, background: '#f4ede4' }} />
+          <Range value={s.volume} onChange={A.setVolume} />
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
+      {isTv ? <div style={{ display: 'flex', minHeight: 0 }}><TvPanel np={s.np} playing={s.playing} volume={s.volume} label={s.playing ? 'שידור חי · ' : 'מושהה · '} controls={controls} /></div> : (
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
         <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
@@ -139,45 +156,20 @@ export default function Media() {
           <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{stateLabel}{info.kind}</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 44, lineHeight: 1.05 }}>{info.title}</h2><span style={{ fontSize: 16, color: '#e9dfd3' }}>{info.sub}</span></div>
           {isRadio && <Equalizer active={sounding} />}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <button onClick={() => step(-1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-10-7z" /></svg></button>
-            <button onClick={() => A.setPlaying(!s.playing)} style={{ width: 72, height: 72, borderRadius: '50%', border: 0, background: AMBER, color: '#14110f', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d={s.playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg></button>
-            <button onClick={() => step(1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10-7z" /></svg></button>
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, marginRight: 10 }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6" /></svg>
-              <div style={{ position: 'relative', flex: 1, height: 8, borderRadius: 4, background: 'rgba(255,240,225,.2)' }}>
-                <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: s.volume + '%', borderRadius: 4, background: '#f4ede4' }} />
-                <Range value={s.volume} onChange={A.setVolume} />
-              </div>
-            </div>
-          </div>
+          {controls}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {isRadio
               ? (() => { const c = chip(true); return <span style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: 360 }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d={out.kind === 'bt' ? 'M7 7l10 10-5 5V2l5 5L7 17' : out.kind === 'wired' ? 'M4 15v-3a8 8 0 0 1 16 0v3 M4 15h3v5H4z M17 15h3v5h-3z' : 'M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12'} /></svg>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{outputLabel(out)}</span></span>; })()
-              : Object.keys(s.zones).map((z) => { const c = chip(s.zones[z]); return <button key={z} onClick={() => A.set({ zones: { ...s.zones, [z]: !s.zones[z] } })} style={{ height: 36, padding: '0 14px', borderRadius: 18, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 14, cursor: 'pointer' }}>{z}</button>; })}
+              : null}
           </div>
         </div>
-      </div>
+      </div>)}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
         <Tabs tabs={[['tv', 'טלוויזיה'], ['radio', 'רדיו'], ['spotify', 'ספוטיפיי']]} value={s.mediaTab} onChange={(v) => A.set({ mediaTab: v })} />
-        {s.mediaTab === 'spotify' ? <SpotifyTab /> : s.mediaTab === 'tv' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <span style={{ fontSize: 14, color: '#a89c8f', display: 'flex', alignItems: 'center', gap: 10 }}>ערוצים בשידור חי<span style={NC}>לא מחובר</span></span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
-              {CHANNELS.map((c) => (
-                <button key={c.id} onClick={() => play('tv', c.id)} style={{ ...item(s.np.kind === 'tv' && s.np.id === c.id), height: 92, borderRadius: 18, padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <span style={{ fontFamily: mono, fontSize: 13, color: '#a89c8f' }}>{c.num}</span><span style={{ fontSize: 18, fontWeight: 500 }}>{c.name}</span>
-                </button>))}
-            </div>
-            <span style={{ fontSize: 14, color: '#a89c8f', marginTop: 6 }}>אפליקציות סטרימינג</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
-              {APPS.map((a) => (
-                <button key={a.id} onClick={() => play('app', a.id)} style={{ ...item(s.np.kind === 'app' && s.np.id === a.id), height: 84, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600, letterSpacing: '.02em', direction: 'ltr' }}>{a.name}</button>))}
-            </div>
-          </div>
-        ) : <RadioTab item={item} sounding={sounding} playStation={playStation} stations={stations} />}
+        {s.mediaTab === 'spotify' ? <SpotifyTab /> : s.mediaTab === 'tv' ? <TvTab item={item} channels={channels} playChannel={playChannel} />
+          : <RadioTab item={item} sounding={sounding} playStation={playStation} stations={stations} />}
       </div>
     </div>
   );

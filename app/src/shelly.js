@@ -79,8 +79,11 @@ const toJson = (data) => {
   try { return JSON.parse(data); } catch { return {}; } // some Gen1 commands reply with non-JSON; still a success
 };
 
-// GET with a hard timeout. Resolves to the parsed JSON, or null on any failure. Never throws.
-export async function get(url, timeoutMs = 2500) {
+const toText = (data) => (typeof data === 'string' ? data : data && typeof data === 'object' ? JSON.stringify(data) : '');
+
+// GET with a hard timeout. Resolves to the parsed JSON (or, with text = true, the body as a string), or null on any failure. Never throws.
+export async function get(url, timeoutMs = 2500, text = false) {
+  const parse = text ? toText : toJson;
   if (!url) return null;
   // In the APK, call the native HTTP plugin directly with connect/read timeouts: the patched fetch
   // can't be aborted, so a device that never answers would leave native requests piling up.
@@ -89,7 +92,7 @@ export async function get(url, timeoutMs = 2500) {
     let timer;
     const timeout = new Promise((res) => { timer = setTimeout(() => res(null), timeoutMs + 500); });
     const req = nativeHttp.get({ url, connectTimeout: timeoutMs, readTimeout: timeoutMs })
-      .then((r) => (r && r.status >= 200 && r.status < 300 ? toJson(r.data) : null), () => null);
+      .then((r) => (r && r.status >= 200 && r.status < 300 ? parse(r.data) : null), () => null);
     try { return await Promise.race([req, timeout]); } finally { clearTimeout(timer); }
   }
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -99,7 +102,7 @@ export async function get(url, timeoutMs = 2500) {
     try {
       const r = await fetch(url, ctl ? { signal: ctl.signal, cache: 'no-store' } : { cache: 'no-store' });
       if (!r.ok) return null;
-      return toJson(await r.text());
+      return parse(await r.text());
     } catch { return null; }
   })();
   try { return await Promise.race([req, timeout]); } finally { clearTimeout(timer); }

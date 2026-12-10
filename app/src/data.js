@@ -26,17 +26,12 @@ export const STATIONS = [
   { id: 'tla', name: 'רדיו תל אביב', freq: '102.0 FM', genre: 'מוזיקה ובידור', url: 'https://102.livecdn.biz/102fm_aac' },
   { id: 'gimel', name: 'כאן גימל', freq: '97.8 FM', genre: 'מוזיקה ישראלית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_GIMMEL.mp3' },
 ];
-export const CHANNELS = [
-  { id: 'c11', num: '11', name: 'כאן 11' }, { id: 'c12', num: '12', name: 'קשת 12' }, { id: 'c13', num: '13', name: 'רשת 13' },
-  { id: 'c14', num: '14', name: 'עכשיו 14' }, { id: 'c15', num: '15', name: 'i24NEWS' }, { id: 'c23', num: '23', name: 'כאן חינוכית' },
-];
-export const APPS = [{ id: 'nf', name: 'Netflix' }, { id: 'yt', name: 'YouTube' }, { id: 'dp', name: 'Disney+' }, { id: 'atv', name: 'Apple TV' }];
 export const ROOMS = ['הכל', 'סלון', 'אוכל ומטבח', 'חדרי שינה', 'שירותים ושירות', 'מעבר ומרפסת'];
 export const SCENES = [
   { id: 'morning', name: 'בוקר טוב', desc: 'תריסים נפתחים, מטבח מואר' },
   { id: 'away', name: 'יציאה מהבית', desc: 'הכל כבוי, אזעקה דרוכה' },
   { id: 'evening', name: 'ערב רגוע', desc: 'אור חם 40%, רדיו בסלון' },
-  { id: 'cinema', name: 'מצב קולנוע', desc: 'חושך, תריסים סגורים, Netflix' },
+  { id: 'cinema', name: 'מצב קולנוע', desc: 'חושך, תריסים סגורים, טלוויזיה' },
   { id: 'dinner', name: 'ארוחת שישי', desc: 'סלון ומטבח 70%, מרפסת' },
   { id: 'night', name: 'לילה טוב', desc: 'כיבוי כללי, שביל 30%' },
 ];
@@ -76,6 +71,7 @@ export const DEFAULTS = {
   // Radio favourites (shown first; the full list comes from Radio Browser). Starts with the built-in stations.
   radioFavs: STATIONS.map((x) => ({ id: x.id, name: x.name, url: x.url, logo: '', genre: x.genre, freq: x.freq })),
   mediaTab: 'radio', np: { kind: 'radio', id: 'glz' }, playing: true, volume: 45,
+  tvM3u: '', // link to an M3U playlist of TV channels (Settings → כללי → טלוויזיה)
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
   prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2 },

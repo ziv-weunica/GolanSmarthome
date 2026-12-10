@@ -5,11 +5,37 @@ import { Switch, Tabs, btnPrimary, chip, mono } from '../ui.jsx';
 import { channelsOf, get, probe, statusUrl, validIp } from '../shelly.js';
 import { canLan } from '../kiosk.js';
 import Scan from './Scan.jsx';
+import { loadChannels, readChannels } from '../tv.js';
 
 const inp = { flex: 1, minWidth: 0, height: 38, borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: '#2a2420', color: '#f4ede4', padding: '0 12px', font: 'inherit', fontSize: 15, direction: 'rtl' };
 const ltr = { ...inp, direction: 'ltr', fontFamily: mono, fontSize: 13 };
 const ghost = { height: 38, flex: 'none', borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: 'transparent', cursor: 'pointer' };
 const STATUS = { web: ['לא זמין באתר', '#8d8177'], none: ['לא מוגדר', '#8d8177'], ok: ['הכל מחובר', '#7fc49a'], partial: ['חלק לא זמינים', '#f0a04b'], offline: ['לא זמין', '#e5534b'] };
+
+// Media → טלוויזיה shows the channels of an M3U playlist: its link is set here.
+function TvSource() {
+  const { s, A } = useHome();
+  const [url, setUrl] = useState(s.tvM3u || '');
+  const [st, setSt] = useState(() => { const c = readChannels(s.tvM3u); return c ? { n: c.list.length, msg: '' } : { n: 0, msg: '' }; });
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    const src = url.trim();
+    A.set({ tvM3u: src });
+    if (!src) { setSt({ n: 0, msg: '' }); return; }
+    setBusy(true);
+    const r = await loadChannels(src, { force: true });
+    setBusy(false); setSt({ n: r.list.length, msg: r.error });
+  };
+  const sub = busy ? 'טוען…' : st.msg ? st.msg : s.tvM3u ? `${st.n} ערוצים נטענו` : 'קישור לקובץ M3U עם ערוצי שידור חי';
+  return (
+    <div style={{ borderRadius: 22, background: '#1f1b18', padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>טלוויזיה</h3><span style={{ fontSize: 13, color: st.msg && !busy ? '#f3b1ab' : '#a89c8f' }}>{sub}</span></div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') load(); }} placeholder="https://…/channels.m3u" style={ltr} />
+        <button onClick={load} disabled={busy} style={{ ...btnPrimary, height: 38, flex: 'none', opacity: busy ? 0.6 : 1 }}>{s.tvM3u && url.trim() === s.tvM3u ? 'רענן' : 'שמור וטען'}</button>
+      </div>
+    </div>);
+}
 
 function General({ openSaver }) {
   const { s, A, status } = useHome();
@@ -63,6 +89,7 @@ function General({ openSaver }) {
               <Switch on={s.prefs[p.k]} onClick={() => A.set({ prefs: { ...s.prefs, [p.k]: !s.prefs[p.k] } })} />
             </div>))}
         </div>
+        <TvSource />
         <div style={{ flex: 1, borderRadius: 22, background: '#1f1b18', padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 10, overflow: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>רשת</h3>

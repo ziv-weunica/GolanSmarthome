@@ -15,6 +15,8 @@ export function migrate(saved) {
   if (s.cams) s.cams = rows(s.cams, (d) => ({ ...strip(d), snapshot: typeof d.snapshot === 'string' ? d.snapshot : '', app: typeof d.app === 'string' && d.app ? d.app : VICOHOME }));
   // Spotify playback went through the old server; it is gone, so fall back to the radio.
   if (s.np?.kind === 'spotify') { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
+  // The fake TV channels / streaming apps were replaced by channels from an M3U playlist (they carry a stream url).
+  if (s.np?.kind === 'app' || (s.np?.kind === 'tv' && !s.np.url)) { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
   return s;

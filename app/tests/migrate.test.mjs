@@ -35,3 +35,10 @@ test('old Spotify now-playing falls back to radio', () => {
   const out = migrate({ np: { kind: 'spotify', id: 'x' }, mediaTab: 'spotify' });
   assert.equal(out.np.kind, 'radio');
 });
+
+test('old fake TV channel / streaming app falls back to radio; M3U channel kept', () => {
+  assert.equal(migrate({ np: { kind: 'app', id: 'nf' }, playing: true }).np.kind, 'radio');
+  assert.equal(migrate({ np: { kind: 'tv', id: 'c11' } }).playing, false);
+  const np = { kind: 'tv', id: 'https://x/1.m3u8', url: 'https://x/1.m3u8', name: 'כאן 11' };
+  assert.deepEqual(migrate({ np }).np, np);
+});

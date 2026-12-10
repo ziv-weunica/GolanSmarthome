@@ -31,6 +31,8 @@ jobs:
       - name: Apply kiosk overrides
         run: |
           cp native/android/MainActivity.java android/app/src/main/java/com/golan/smarthome/MainActivity.java
+          # App icon (launcher): adaptive foreground/background + legacy PNGs, rendered from native/icon/*.svg
+          cp -r native/android/res/. android/app/src/main/res/
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' "$M"
           grep -q 'screenOrientation="sensorLandscape"' "$M" || { echo "manifest patch failed"; exit 1; }

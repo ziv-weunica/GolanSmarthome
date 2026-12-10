@@ -57,14 +57,15 @@ function Shell() {
   useEffect(() => { A.go(s.startScreen || 'home'); }, []); // eslint-disable-line
   useKiosk(KIOSK);
   useEffect(() => { A.setIdle(saver); }, [saver]); // eslint-disable-line
+  const tvOn = s.screen === 'media' && s.np.kind === 'tv' && s.playing;
   // Auto screensaver after N minutes without touch (Settings → שומר מסך: on/off and delay).
   useEffect(() => {
-    if (!s.prefs.saverAuto || saver) return;
+    if (!s.prefs.saverAuto || saver || tvOn) return; // never over a TV channel that is playing
     const ms = (Number(s.prefs.saverDelay) || 2) * 60000;
     let t; const reset = () => { clearTimeout(t); t = setTimeout(() => setSaver(true), ms); };
     reset(); window.addEventListener('pointerdown', reset);
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', reset); };
-  }, [s.prefs.saverAuto, s.prefs.saverDelay, saver]);
+  }, [s.prefs.saverAuto, s.prefs.saverDelay, saver, tvOn]);
 
   const Screen = SCREENS[s.screen] || Home;
   const nav = NAV.find((n) => n.id === s.screen) || NAV[0];

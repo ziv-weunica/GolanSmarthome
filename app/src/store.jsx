@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { DEFAULTS, STATIONS } from './data.js';
 import { migrate } from './migrate.js';
+import { readChannels } from './tv.js';
 import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
 import { revertPatch, rowPatch } from './poll.js';
 import { canLan } from './kiosk.js';
@@ -186,7 +187,7 @@ export function HomeProvider({ children }) {
         send('s:', id, { pos: x.pos });
       },
       allShades(pos) { stRef.current.shades.forEach((x) => A.setShade(x.id, pos)); },
-      // Alarm, TV and streaming apps are not connected to anything: local state only.
+      // The alarm is not connected to anything: local state only.
       setArmed(armed) { dispatch({ t: 'set', p: { armed } }); },
       setPlaying(playing) { dispatch({ t: 'set', p: { playing } }); },
       setVolume(v) { dispatch({ t: 'set', p: { volume: v } }); },
@@ -205,7 +206,7 @@ export function HomeProvider({ children }) {
         if (id === 'morning') { L((l) => (l.room === 'אוכל ומטבח' ? { on: true, level: 100 } : { on: false })); S(() => 100); A.setArmed(false); }
         if (id === 'away') { L(() => ({ on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
         if (id === 'evening') { L(ROOMS_ON(['סלון', 'מעבר ומרפסת'], 40)); S((x) => (x.id === 1 ? 30 : null)); Object.assign(set, { np: { kind: 'radio', ...(s.radioFavs?.[0] || STATIONS[0]) }, playing: true }); }
-        if (id === 'cinema') { L((l) => (l.id === 3 ? { on: true, level: 15 } : { on: false })); S((x) => (x.id === 1 ? 0 : null)); Object.assign(set, { np: { kind: 'app', id: 'nf' }, mediaTab: 'tv', playing: true }); }
+        if (id === 'cinema') { L((l) => (l.id === 3 ? { on: true, level: 15 } : { on: false })); S((x) => (x.id === 1 ? 0 : null)); const ch = s.np.kind === 'tv' ? s.np : readChannels(s.tvM3u)?.list[0]; Object.assign(set, ch ? { np: { kind: 'tv', ...ch }, mediaTab: 'tv', playing: true, screen: 'media' } : { mediaTab: 'tv' }); }
         if (id === 'dinner') L(ROOMS_ON(['סלון', 'אוכל ומטבח', 'מעבר ומרפסת'], 70));
         if (id === 'night') { L((l) => (l.id === 14 ? { on: true, level: 30 } : { on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
         dispatch({ t: 'set', p: set });

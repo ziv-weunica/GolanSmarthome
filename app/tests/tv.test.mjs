@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseM3U, groupsOf } from '../src/tv.js';
+
+const M3U = `﻿#EXTM3U x-tvg-url="https://epg.example/guide.xml"
+#EXTINF:-1 tvg-id="Kan11.il" tvg-name="Kan 11" tvg-logo="https://logo.example/kan11.png" group-title="חדשות",כאן 11
+https://kan.example/live/index.m3u8
+#EXTINF:-1 tvg-logo="logo.png" group-title="ילדים",Channel, with comma
+#EXTVLCOPT:http-user-agent=Mozilla
+http://kids.example/stream.m3u8?token=1
+
+#EXTINF:-1 group-title="חדשות",כפול
+https://kan.example/live/index.m3u8
+#EXTINF:-1,Relative
+live/sport.m3u8
+#EXTINF:-1,Not http
+rtmp://x.example/live
+#EXTINF:0 tvg-name="Only tvg"
+#EXTGRP:ספורט
+https://sport.example/a.m3u8
+`;
+
+test('parses channels: name, logo, group, url', () => {
+  const l = parseM3U(M3U, 'https://lists.example/il/list.m3u');
+  assert.deepEqual(l[0], { id: 'https://kan.example/live/index.m3u8', name: 'כאן 11', url: 'https://kan.example/live/index.m3u8', logo: 'https://logo.example/kan11.png', group: 'חדשות' });
+  assert.equal(l[1].name, 'Channel, with comma');
+  assert.equal(l[1].logo, '', 'relative logo dropped');
+  assert.equal(l[1].url, 'http://kids.example/stream.m3u8?token=1');
+});
+
+test('skips duplicate URLs and non-http streams, resolves relative URLs', () => {
+  const l = parseM3U(M3U, 'https://lists.example/il/list.m3u');
+  assert.deepEqual(l.map((c) => c.name), ['כאן 11', 'Channel, with comma', 'Relative', 'Only tvg']);
+  assert.equal(l[2].url, 'https://lists.example/il/live/sport.m3u8');
+  assert.equal(l[3].group, 'ספורט');
+});
+
+test('groups in order of appearance', () => {
+  assert.deepEqual(groupsOf(parseM3U(M3U, 'https://lists.example/x.m3u')), ['חדשות', 'ילדים', 'ספורט']);
+});
+
+test('bare URL list and junk', () => {
+  assert.deepEqual(parseM3U('https://a.example/1.m3u8\nhttps://a.example/2.mp4').map((c) => c.name), ['1.m3u8', '2.mp4']);
+  assert.deepEqual(parseM3U('<html>not a playlist</html>'), []);
+  assert.deepEqual(parseM3U(null), []);
+});

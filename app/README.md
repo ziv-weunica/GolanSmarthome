@@ -31,7 +31,15 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 - While a station really plays, the media card shows a moving equalizer (decorative: the streams are cross-origin, so their audio can't be analysed without silencing them); paused or loading, the bars lie flat.
 - The speaker tag shows where the sound goes. In the APK it asks Android every 3 seconds (`window.GolanNative.audioOutputs()`): a connected Bluetooth speaker shows "בלוטות׳ · <name>", headphones "אוזניות", otherwise "רמקול הטאבלט". In a browser it can't tell and shows "רמקול המכשיר".
 - The radio never starts by itself when the app opens; it plays only after a tap on a station / play, or a scene (e.g. ערב).
-- TV channels and streaming apps are not connected to anything (local state only).
+
+## TV
+- Media → טלוויזיה lists the channels of an M3U playlist (live streams, usually HLS `.m3u8`). Set its link in Settings → כללי → טלוויזיה ("שמור וטען"; "רענן" downloads it again). The channels are cached for a day; channel name, logo (`tvg-logo`) and group (`group-title`) come from the file. Search and group chips filter the list. Code: `app/src/tv.js` (parser, tested), `app/src/screens/Tv.jsx`.
+- A tap on a channel plays it live inside the media card (where the radio's "now playing" card is), with play/pause, previous/next channel, volume and "מסך מלא" (fills the tablet screen; the controls hide after 4 seconds and come back on a tap). The radio stops while a channel plays.
+- The channel plays only while the Media screen is open (leaving it pauses it), and the screensaver doesn't open over a playing channel. The "מצב קולנוע" scene opens the last channel (or the first one) on the Media screen.
+- Playback uses the tablet's own video player (Android WebView), which plays HLS and MP4/WebM streams; a stream that doesn't load shows "הערוץ לא זמין כרגע". Only use playlists you are allowed to watch.
+
+## App icon
+- Source: `native/icon/` (`icon.svg`, plus `icon-foreground.svg` / `icon-background.svg` for Android's adaptive icon). The launcher PNGs in `native/android/res/` (all densities, adaptive + legacy + round) are rendered from them; the workflow copies them into the generated Android project. `public/icon-192.png` / `icon-512.png` are the web favicon.
 
 ## Spotify
 Media → ספוטיפיי has a button that opens the Spotify app on the tablet (APK only); Android's Back button returns to the home app.

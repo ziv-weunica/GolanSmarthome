@@ -1,0 +1,61 @@
+// TV channels from an M3U playlist whose link is set in Settings → כללי → טלוויזיה.
+// Pure helpers (tested with node --test) + the fetch with a cache.
+import { get } from './shelly.js';
+
+const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+const attr = (line, name) => { const m = line.match(new RegExp(`${name}="([^"]*)"`, 'i')); return m ? clean(m[1]) : ''; };
+const abs = (u, base) => { try { return new URL(u, base || undefined).href; } catch { return ''; } };
+const MAX = 1500;
+
+// M3U / M3U8 playlist text -> [{ id, name, url, logo, group }]. Only http(s) streams, one per URL, in file order.
+export function parseM3U(text, base = '') {
+  if (typeof text !== 'string') return [];
+  const out = [], seen = new Set();
+  let info = null;
+  for (const raw of text.replace(/^﻿/, '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^#EXTINF/i.test(line)) {
+      const comma = line.search(/,(?=[^"]*$)/); // the name follows the last comma outside quotes
+      info = { name: comma >= 0 ? clean(line.slice(comma + 1)) : '', logo: attr(line, 'tvg-logo'), group: attr(line, 'group-title'), tvgName: attr(line, 'tvg-name') };
+      continue;
+    }
+    if (/^#EXTGRP:/i.test(line)) { if (info && !info.group) info.group = clean(line.slice(8)); continue; }
+    if (line.startsWith('#')) continue;
+    const url = abs(line, base);
+    if (/^https?:\/\//i.test(url) && !seen.has(url)) {
+      seen.add(url);
+      const name = info?.name || info?.tvgName || decodeURIComponent(url.split('/').pop().split('?')[0] || '') || url;
+      const logo = /^https?:\/\//i.test(info?.logo || '') ? info.logo : '';
+      out.push({ id: url, name, url, logo, group: info?.group || '' });
+      if (out.length >= MAX) break;
+    }
+    info = null;
+  }
+  return out;
+}
+
+// Channel groups in order of first appearance (for the filter chips).
+export const groupsOf = (list) => [...new Set((list || []).map((c) => c.group).filter(Boolean))];
+
+const CACHE = 'golan-smart-home/tv-cache';
+const DAY = 24 * 3600 * 1000;
+export function readChannels(src) {
+  try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); return c && c.src === src && Array.isArray(c.list) ? c : null; } catch { return null; }
+}
+// The playlist's channels: from the cache when it's from the same link and under a day old, else downloaded.
+// Resolves to { list, error }: error is '' on success; on a failed download the older cached list is kept.
+export async function loadChannels(src, { force = false } = {}) {
+  src = clean(src);
+  if (!src) return { list: [], error: '' };
+  const cached = readChannels(src);
+  if (!force && cached?.list.length && Date.now() - cached.at < DAY) return { list: cached.list, error: '' };
+  const text = await get(src, 15000, true);
+  const list = parseM3U(text || '', src);
+  if (list.length) {
+    try { localStorage.setItem(CACHE, JSON.stringify({ src, at: Date.now(), list })); } catch {}
+    return { list, error: '' };
+  }
+  const error = text == null ? 'לא הצלחנו להוריד את הקובץ. בדקו את הקישור והחיבור לאינטרנט.' : 'הקובץ לא נראה כמו רשימת M3U עם ערוצים.';
+  return { list: cached?.list || [], error };
+}
