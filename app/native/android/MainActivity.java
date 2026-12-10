@@ -7,6 +7,8 @@ import android.media.AudioManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -20,11 +22,11 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.AspectRatioFrameLayout;
-import androidx.media3.ui.PlayerView;
 import com.getcapacitor.BridgeActivity;
 import java.util.HashMap;
 import java.util.Map;
@@ -54,7 +56,10 @@ public class MainActivity extends BridgeActivity {
     // its state back through window.__golanVideo({ type, ... }).
     private static final String DEFAULT_UA = "VLC/3.0.20 LibVLC/3.0.20";
     private FrameLayout videoLayer;
-    private PlayerView videoView;
+    // The video box: black, with the picture (a TextureView, drawn like any other view, so it can't end up
+    // behind the WebView the way a SurfaceView can) kept at its aspect ratio inside it.
+    private FrameLayout videoView;
+    private AspectRatioFrameLayout videoAspect;
     private ExoPlayer player;
     private int rx, ry, rw = 1, rh = 1; // last video box from the web app
 
@@ -79,20 +84,28 @@ public class MainActivity extends BridgeActivity {
             http.setDefaultRequestProperties(h);
         }
         player = new ExoPlayer.Builder(this).setMediaSourceFactory(new DefaultMediaSourceFactory(http)).build();
-        videoView = new PlayerView(this);
-        videoView.setUseController(false);
-        videoView.setShutterBackgroundColor(Color.BLACK);
+        videoView = new FrameLayout(this);
         videoView.setBackgroundColor(Color.BLACK);
-        videoView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
         videoView.setKeepScreenOn(true);
-        videoView.setPlayer(player);
-        videoView.setVisibility(View.GONE); // shown on the first frame; until then the web app shows "loading"
         videoView.setOnClickListener(v -> videoEvent("{type:'tap'}"));
+        videoAspect = new AspectRatioFrameLayout(this);
+        videoAspect.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        TextureView tv = new TextureView(this);
+        videoAspect.addView(tv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        videoView.addView(videoAspect, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        // The view must stay attached and drawn for the picture to have a surface: until the first frame it
+        // is fully transparent (alpha 0), so the web app's "loading…" shows through.
+        videoView.setAlpha(0f);
         videoLayer.addView(videoView, videoParams());
+        player.setVideoTextureView(tv);
         player.addListener(new Player.Listener() {
             @Override
             public void onRenderedFirstFrame() {
-                if (videoView != null) videoView.setVisibility(View.VISIBLE);
+                if (videoView != null) videoView.setAlpha(1f);
+            }
+            @Override
+            public void onVideoSizeChanged(VideoSize v) {
+                if (videoAspect != null && v.width > 0 && v.height > 0) videoAspect.setAspectRatio(v.width * v.pixelWidthHeightRatio / v.height);
             }
             @Override
             public void onPlaybackStateChanged(int state) {
@@ -104,7 +117,7 @@ public class MainActivity extends BridgeActivity {
             }
             @Override
             public void onPlayerError(PlaybackException e) {
-                if (videoView != null) videoView.setVisibility(View.GONE);
+                if (videoView != null) videoView.setAlpha(0f);
                 videoEvent("{type:'error',code:" + e.errorCode + ",name:" + JSONObject.quote(e.getErrorCodeName()) + "}");
             }
         });
@@ -124,7 +137,7 @@ public class MainActivity extends BridgeActivity {
 
     private void videoRelease() {
         if (player != null) { player.release(); player = null; }
-        if (videoView != null) { videoLayer.removeView(videoView); videoView = null; }
+        if (videoView != null) { videoLayer.removeView(videoView); videoView = null; videoAspect = null; }
     }
 
     @Override
