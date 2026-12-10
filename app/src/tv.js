@@ -1,4 +1,4 @@
-// TV channels from an M3U playlist (a link, or a file chosen on the tablet) set in Settings → כללי → טלוויזיה.
+// TV channels from an M3U playlist (a link, or a file chosen on the tablet) set in Settings → ערוצים.
 // A plain text file also works: one channel per line, "name, url" (or "name | url", or just the url).
 // Pure helpers (tested with node --test) + the fetch with a cache.
 import { get } from './shelly.js';
