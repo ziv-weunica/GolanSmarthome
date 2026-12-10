@@ -1,7 +1,7 @@
 import React from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, ROOMS, shown } from '../data.js';
-import { Range, Switch, chip, mono } from '../ui.jsx';
+import { Range, Switch, chip, mono, NoneShown } from '../ui.jsx';
 import { validIp } from '../shelly.js';
 
 export default function Lights() {
@@ -21,6 +21,7 @@ export default function Lights() {
         </div>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gridAutoRows: 'minmax(0,186px)', gap: 14, alignContent: 'start', overflow: 'auto' }}>
+        {!lights.length && <NoneShown what="גופי תאורה" />}
         {view.map((l) => { const a = l.level / 100; return (
           <div key={l.id} style={{ borderRadius: 22, padding: '18px 20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: l.on ? `linear-gradient(160deg, rgba(240,160,75,${0.10 + a * 0.16}) 0%, #1f1b18 70%)` : '#1a1714', border: `1px solid ${l.on ? 'rgba(240,160,75,.28)' : 'rgba(255,240,225,.05)'}`, transition: 'background .3s' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>

@@ -147,7 +147,7 @@ export default function Media() {
     </div>
   );
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,65fr) minmax(0,35fr)', gap: 18 }}>
       {isTv ? <div style={{ display: 'flex', minHeight: 0 }}><TvPanel np={channels.logos[s.np.id] ? { ...s.np, logo: channels.logos[s.np.id] } : s.np} playing={s.playing} volume={s.volume} label={s.playing ? 'שידור חי · ' : 'מושהה · '} controls={controls} /></div> : (
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
         <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />

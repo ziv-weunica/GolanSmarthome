@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER } from '../data.js';
 import { Switch, btnPrimary, mono } from '../ui.jsx';
-import { FILE, groupsOf, loadChannels, readChannels, saveFileChannels, setLogo, toggleTvPref } from '../tv.js';
+import { FILE, groupsOf, loadChannels, readChannels, saveFileChannels, setChannelsHidden, setLogo, toggleTvPref } from '../tv.js';
 import { Logo, useChannels, useTvLogos } from './Tv.jsx';
 
 // Settings → ערוצים: where the TV channels come from (link or file), and what the family sees:
@@ -149,7 +149,16 @@ export default function TvAdmin() {
                     </button>
                     <Switch on={gOn} onClick={() => toggle('group', g)} />
                   </div>
-                  {isOpen && <div style={{ paddingRight: 28 }}>{items.map((c) => row(c, false))}</div>}
+                  {isOpen && (
+                    <div style={{ paddingRight: 28 }}>
+                      {/* Whole list at once: e.g. hide them all, then turn on just the ones to watch. */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 4px' }}>
+                        <span style={{ flex: 1, fontSize: 13, color: '#8d8177' }}>{gOn ? 'כל הערוצים ברשימה:' : 'הקטגוריה מוסתרת: הדליקו את המתג שלה כדי להציג ערוצים ממנה'}</span>
+                        <button onClick={() => A.set({ tvPrefs: setChannelsHidden(prefs, items.map((c) => c.id), true) })} style={{ ...ghost, height: 32, padding: '0 12px', color: '#f4ede4', fontSize: 13 }}>הסתר את כולם</button>
+                        <button onClick={() => A.set({ tvPrefs: setChannelsHidden(prefs, items.map((c) => c.id), false) })} style={{ ...ghost, height: 32, padding: '0 12px', color: '#f4ede4', fontSize: 13 }}>הצג את כולם</button>
+                      </div>
+                      {items.map((c) => row(c, false))}
+                    </div>)}
                 </div>);
             })}
         </div>

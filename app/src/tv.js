@@ -113,3 +113,9 @@ export function setLogo(id, dataUrl) {
   try { window.dispatchEvent(new Event('golan:tvlogos')); } catch {}
   return true;
 }
+// Hide (or show) many channels at once, e.g. every channel of a category, to then turn on only a few.
+export function setChannelsHidden(prefs, ids, hidden) {
+  const set = new Set(prefs?.hidden || []);
+  for (const id of ids) { if (hidden) set.add(id); else set.delete(id); }
+  return { hidden: [...set], hiddenGroups: [...(prefs?.hiddenGroups || [])] };
+}

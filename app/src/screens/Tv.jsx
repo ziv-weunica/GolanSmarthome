@@ -69,7 +69,7 @@ export function TvTab({ item, channels, playChannel }) {
         {channels.state === 'loading' && !channels.list.length ? <span style={muted}>טוען ערוצים…</span>
           : !list.length ? (channels.list.length ? <span style={muted}>אין ערוצים שמתאימים לחיפוש</span>
             : channels.total ? <span style={muted}>כל הערוצים מוסתרים. בוחרים מה להציג בהגדרות → ערוצים.</span> : null)
-          : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+          : <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 8 }}>
             {list.map((c) => {
               const on = s.np.kind === 'tv' && s.np.url === c.url;
               return (

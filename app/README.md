@@ -14,15 +14,20 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 - Settings → ניהול התקנים: each light/shade has an IP and a channel (0 for single-channel devices; 0/1 for a 2-channel device like the Plus 2PM), a status dot (מחובר / לא זמין / לא מוגדר) and "בדוק" (a light blinks once and its type, dimmer or relay, is detected). "סרוק רשת" checks every address of the network prefix (editable, default `10.100.102`) and lists the Shelly devices it finds with their channels: "הוסף כתאורה" / "הוסף כתריס".
 - Live state: the app asks each device for its status every 3 seconds (every 15 seconds while the screensaver is on), one request per device even when it drives two rows, so changes from the wall switch show up. A device that doesn't answer within 2.5 seconds is shown as "לא זמין"; the app keeps working and it recovers by itself.
 - Scenes send their commands to all devices at once; one that fails doesn't stop the others.
+- A fresh install (or cleared app data) starts with every light, shade and camera hidden: show the ones that are set up. A screen with nothing shown says where to turn devices on. Existing settings on a tablet are not changed.
 - Show/hide: each light, shade and camera row in ניהול התקנים has an eye button. A hidden device disappears from the Home, Lights, Shades and Cameras screens but keeps its name, IP and channel (press the eye again to bring it back). Hidden lights/shades are still polled and still follow scenes and "כבה הכל".
 - Not connected to anything (local state only, marked "לא מחובר"): the TV and the alarm.
 
 ## Cameras
 - The VicoHome camera has no local access; the camera screen has no button to open another app (removed on request).
+- Without a snapshot URL each camera shows a photo of its spot (`public/assets/cam-entrance.jpg`, `cam-parking.jpg`).
 - For a future camera with a local snapshot URL: Settings → ניהול התקנים → מצלמות → enter the image URL (`http://…/snapshot.jpg`); the camera screen then shows it, refreshed every 2 seconds.
 
 ## Tests
     node --test app/tests/*.test.mjs   # from the repo root: Shelly URLs/status parsing (sample JSON), migration, PIN, radio list (sample Radio Browser JSON)
+
+## Media screen
+- The media card (player) takes 65% of the width, the lists (TV / radio / Spotify) 35%.
 
 ## Radio
 - Radio stations stream live on the tablet's own speaker.
@@ -34,7 +39,7 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 
 ## TV
 - Media → טלוויזיה lists the channels of an M3U playlist (live streams, usually HLS `.m3u8`). Set its link in Settings → ערוצים ("שמור וטען"; "רענן" downloads it again), or load a file from the tablet with "מקובץ…": an M3U file, or a plain text file with one channel per line (`name, link`, `name | link`, or just the link; lines starting with `#` are ignored). A file is kept on the tablet until another source is chosen; a link is cached for a day; channel name, logo (`tvg-logo`) and group (`group-title`) come from the file. Search and group chips filter the list. Code: `app/src/tv.js` (parser, tested), `app/src/screens/Tv.jsx`.
-- Settings → ערוצים also lists the loaded channels by category: a switch per category shows/hides all its channels, a switch per channel hides a single one, and "הצג הכל" / "הסתר הכל" reset. A tap on a channel's icon replaces it with a picture from the tablet (shrunk to 128×128 and kept on the tablet; "אייקון מקורי" goes back). Hidden channels, categories and icons are kept per channel link, so they survive reloading the playlist. Media → טלוויזיה shows only what is left visible, with the custom icons. Code: `app/src/screens/TvAdmin.jsx`, `applyTvPrefs` / `toggleTvPref` in `app/src/tv.js` (tested).
+- Settings → ערוצים also lists the loaded channels by category: a switch per category shows/hides all its channels, a switch per channel hides a single one, and "הצג הכל" / "הסתר הכל" reset. Inside an open category, "הסתר את כולם" / "הצג את כולם" set all its channels at once, e.g. hide them all and then turn on just the ones to watch. A tap on a channel's icon replaces it with a picture from the tablet (shrunk to 128×128 and kept on the tablet; "אייקון מקורי" goes back). Hidden channels, categories and icons are kept per channel link, so they survive reloading the playlist. Media → טלוויזיה shows only what is left visible, with the custom icons. Code: `app/src/screens/TvAdmin.jsx`, `applyTvPrefs` / `toggleTvPref` in `app/src/tv.js` (tested).
 - A tap on a channel plays it live inside the media card (where the radio's "now playing" card is), with play/pause, previous/next channel, volume and "מסך מלא" (fills the tablet screen; the controls hide after 4 seconds and come back on a tap). The radio stops while a channel plays.
 - The channel plays only while the Media screen is open (leaving it pauses it), and the screensaver doesn't open over a playing channel. The "מצב קולנוע" scene opens the last channel (or the first one) on the Media screen.
 - In the APK, channels play in a native player (Media3 / ExoPlayer, the engine most Android IPTV apps use; added to the generated Android project by the workflow), because the WebView's own video element can't play most IPTV streams. The native view is placed exactly over the video box (`window.GolanNative.videoPlay/videoRect/videoPause/videoVolume/videoStop` in `native/android/MainActivity.java`), so nothing is drawn over the picture: the title and controls sit under it. A tap on the picture toggles full screen. It plays HLS (`.m3u8`), MPEG-TS and other common live formats, follows http↔https redirects, and sends a VLC-like user agent unless the playlist sets one per channel (`#EXTVLCOPT:http-user-agent=…`, `http-referrer=…`, `user-agent="…"`, or Kodi style `url|User-Agent=…&Referer=…`). A failure shows the reason and the player's error code.

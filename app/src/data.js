@@ -52,6 +52,7 @@ export const PREFS = [
 ];
 // Default devices. `ip` + `ch` point at a Shelly channel on the LAN (set them in Settings → ניהול התקנים).
 // `kind`: 'light' (dimmer) or 'switch' (relay, on/off only). `online` is live state, refreshed by polling.
+// A fresh install starts with every device hidden (`hidden`): show the ones that are set up in ניהול התקנים.
 export const DEFAULTS = {
   screen: 'home', scene: 'evening', armed: false, room: 'הכל',
   lights: [
@@ -61,12 +62,13 @@ export const DEFAULTS = {
     [9, 'חדרי שינה', 'חדר שינה נועם', false, 30], [10, 'חדרי שינה', 'חדר שינה עידו', false, 30],
     [11, 'חדרי שינה', 'חדר שינה אורי', false, 30], [12, 'חדרי שינה', 'חדר שינה הורים', false, 30],
     [13, 'שירותים ושירות', 'שירותים הורים', false, 60], [14, 'מעבר ומרפסת', 'מזדרון', true, 40], [15, 'מעבר ומרפסת', 'מרפסת', true, 55],
-  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', ch: 0, kind: 'light', online: false })),
+  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', ch: 0, kind: 'light', online: false, hidden: true })),
   shades: [[1, 'מרפסת', 30], [2, 'חדר עידו', 50], [3, 'חדר אורי', 0], [4, 'חדר הורים', 0]]
-    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', ch: 0, online: false })),
+    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', ch: 0, online: false, hidden: true })),
   cams: [
-    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
-    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 500%', pos: '0% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
+    // `src`: the picture shown while there is no live snapshot (photos of the real spots).
+    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/cam-entrance.jpg`, size: 'cover', pos: '50% 50%', snapshot: '', app: 'com.smartaddx.vicohome', hidden: true },
+    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/cam-parking.jpg`, size: 'cover', pos: '50% 45%', snapshot: '', app: 'com.smartaddx.vicohome', hidden: true },
   ],
   // Radio favourites (shown first; the full list comes from Radio Browser). Starts with the built-in stations.
   radioFavs: STATIONS.map((x) => ({ id: x.id, name: x.name, url: x.url, logo: '', genre: x.genre, freq: x.freq })),

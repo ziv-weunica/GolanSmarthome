@@ -1,7 +1,7 @@
 import React from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, shown } from '../data.js';
-import { Range, serif } from '../ui.jsx';
+import { Range, serif, NoneShown } from '../ui.jsx';
 import { validIp } from '../shelly.js';
 
 const sb = { flex: 1, height: 38, borderRadius: 12, border: '1px solid rgba(255,240,225,.14)', background: '#2a2420', fontSize: 14, cursor: 'pointer' };
@@ -19,6 +19,7 @@ export default function Shades() {
         </div>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gridTemplateRows: '1fr 1fr', gap: 14 }}>
+        {!shown(s.shades).length && <NoneShown what="תריסים" />}
         {shown(s.shades).map((x) => (
           <div key={x.id} style={{ borderRadius: 22, background: '#1f1b18', padding: 16, display: 'grid', gridTemplateColumns: '96px 1fr', gap: 16, minHeight: 0 }}>
             <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '3px solid #3a332d', background: 'linear-gradient(180deg,#9cc9d6 0%,#cfe3e0 55%,#e8d2a8 100%)' }}>

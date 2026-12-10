@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, EVENTS, shown } from '../data.js';
-import { mono } from '../ui.jsx';
+import { mono, NoneShown } from '../ui.jsx';
 
 // The design's placeholder crop.
 const bg = (c) => ({ backgroundImage: `url(${c.src})`, backgroundSize: c.size, backgroundPosition: c.pos });
@@ -32,6 +32,7 @@ export default function Cams({ now }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
         <div style={{ position: 'relative', flex: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000', ...(cam && !live ? bg(cam) : {}), filter: live ? 'none' : 'saturate(.55) contrast(1.08)' }}>
           {/* Kept mounted while broken (hidden), so it keeps retrying and comes back by itself. */}
+          {!cam && <div style={{ position: 'absolute', inset: 0, display: 'grid' }}><NoneShown what="מצלמות" /></div>}
           {snapshot && <img src={snapSrc(snapshot, tick)} alt="" onLoad={() => setBroken(false)} onError={() => setBroken(true)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: broken ? 0 : 1 }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(0,0,0,.35),transparent 25%,transparent 70%,rgba(0,0,0,.7))' }} />
           <div style={{ position: 'absolute', top: 18, right: 20, left: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

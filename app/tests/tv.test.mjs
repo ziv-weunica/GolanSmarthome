@@ -94,3 +94,12 @@ test('hidden channels / categories and custom icons', async () => {
   assert.deepEqual(applyTvPrefs(list, toggleTvPref(p, 'group', 'ילדים'), {}).map((c) => c.id), ['a', 'b', 'c']);
   assert.deepEqual(applyTvPrefs(list, { hiddenGroups: [''] }).map((c) => c.id), ['a', 'b', 'd'], "'' hides channels without a category");
 });
+
+test('hide every channel of a category, then show a chosen one', async () => {
+  const { setChannelsHidden, toggleTvPref, applyTvPrefs } = await import('../src/tv.js');
+  const list = [{ id: 'm1', group: 'סרטים' }, { id: 'm2', group: 'סרטים' }, { id: 'm3', group: 'סרטים' }, { id: 'n1', group: 'חדשות' }];
+  let p = setChannelsHidden({ hidden: ['n1'], hiddenGroups: [] }, ['m1', 'm2', 'm3'], true);
+  p = toggleTvPref(p, 'channel', 'm2');
+  assert.deepEqual(applyTvPrefs(list, p).map((c) => c.id), ['m2']);
+  assert.deepEqual(setChannelsHidden(p, ['m1', 'm3'], false).hidden, ['n1']);
+});

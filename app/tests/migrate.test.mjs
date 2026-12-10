@@ -42,3 +42,14 @@ test('old fake TV channel / streaming app falls back to radio; M3U channel kept'
   const np = { kind: 'tv', id: 'https://x/1.m3u8', url: 'https://x/1.m3u8', name: 'כאן 11' };
   assert.deepEqual(migrate({ np }).np, np);
 });
+
+test('old camera placeholder crop -> photos of the real spots; custom pictures kept', () => {
+  const out = migrate({ cams: [
+    { id: 1, name: 'דלת כניסה', src: '/GolanSmarthome/assets/family-canal.jpeg', size: 'auto 380%', pos: '100% 0%' },
+    { id: 2, name: 'חניה רכב', src: './assets/family-canal.jpeg', size: 'auto 500%', pos: '0% 0%' },
+    { id: 3, name: 'אחרת', src: '/x/other.jpg', size: 'cover', pos: 'center' }] }).cams;
+  assert.equal(out[0].src, '/GolanSmarthome/assets/cam-entrance.jpg');
+  assert.equal(out[1].src, './assets/cam-parking.jpg');
+  assert.equal(out[1].size, 'cover');
+  assert.equal(out[2].src, '/x/other.jpg');
+});
