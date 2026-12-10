@@ -19,20 +19,30 @@ export function parseM3U(text, base = '') {
     if (!line) continue;
     if (/^#EXTINF/i.test(line)) {
       const comma = line.search(/,(?=[^"]*$)/); // the name follows the last comma outside quotes
-      info = { name: comma >= 0 ? clean(line.slice(comma + 1)) : '', logo: attr(line, 'tvg-logo'), group: attr(line, 'group-title'), tvgName: attr(line, 'tvg-name') };
+      info = { ...info, name: comma >= 0 ? clean(line.slice(comma + 1)) : '', logo: attr(line, 'tvg-logo'), group: attr(line, 'group-title'), tvgName: attr(line, 'tvg-name'), ua: attr(line, 'user-agent') || info?.ua || '' };
       continue;
     }
+    // Per-channel HTTP options some IPTV lists carry (played by the native player in the APK).
+    const opt = line.match(/^#EXTVLCOPT:\s*http-(user-agent|referrer|referer)\s*=\s*(.+)$/i);
+    if (opt) { info = info || { name: '', logo: '', group: '' }; info[/agent/i.test(opt[1]) ? 'ua' : 'ref'] = clean(opt[2]); continue; }
     if (/^#EXTGRP:/i.test(line)) { if (info && !info.group) info.group = clean(line.slice(8)); continue; }
     if (line.startsWith('#')) continue;
     // Plain text: "name, url" / "name | url" / "name<tab>url" on one line.
     const inl = !info && line.match(URL_IN);
     if (inl && inl.index > 0) info = { name: clean(line.slice(0, inl.index).replace(/[\s,;|=:\t-]+$/, '')), logo: '', group: '' };
-    const url = abs(inl ? inl[1] : line, base);
+    // Kodi style options after the link: url|User-Agent=...&Referer=...
+    const [link, pipe = ''] = (inl ? inl[1] : line).split('|');
+    const kv = Object.fromEntries(pipe.split('&').map((x) => x.split('=')).filter((x) => x.length > 1).map(([k, ...v]) => [k.toLowerCase(), clean(decodeURIComponent(v.join('=')))]));
+    const url = abs(link, base);
     if (/^https?:\/\//i.test(url) && !seen.has(url)) {
       seen.add(url);
       const name = info?.name || info?.tvgName || decodeURIComponent(url.split('/').pop().split('?')[0] || '') || url;
       const logo = /^https?:\/\//i.test(info?.logo || '') ? info.logo : '';
-      out.push({ id: url, name, url, logo, group: info?.group || '' });
+      const ch = { id: url, name, url, logo, group: info?.group || '' };
+      const ua = kv['user-agent'] || info?.ua, ref = kv.referer || kv.referrer || info?.ref;
+      if (ua) ch.ua = ua;
+      if (ref) ch.ref = ref;
+      out.push(ch);
       if (out.length >= MAX) break;
     }
     info = null;

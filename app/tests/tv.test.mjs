@@ -60,3 +60,24 @@ test('EXTINF name wins over an inline-looking URL line', () => {
   const l = parseM3U('#EXTM3U\n#EXTINF:-1,שם מהרשימה\nhttps://a.example/1.m3u8\n');
   assert.equal(l[0].name, 'שם מהרשימה');
 });
+
+test('per-channel user agent / referrer (EXTVLCOPT, attribute, Kodi pipe)', () => {
+  const l = parseM3U(`#EXTM3U
+#EXTINF:-1 group-title="A",One
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 Test
+#EXTVLCOPT:http-referrer=https://ref.example/
+https://a.example/1.m3u8
+#EXTINF:-1 user-agent="MyUA",Two
+https://a.example/2.m3u8
+#EXTINF:-1,Three
+https://a.example/3.ts|User-Agent=Kodi%2F20&Referer=https://r.example/
+#EXTINF:-1,Four
+https://a.example/4.m3u8
+`);
+  assert.deepEqual(l.map((c) => [c.name, c.url, c.ua, c.ref]), [
+    ['One', 'https://a.example/1.m3u8', 'Mozilla/5.0 Test', 'https://ref.example/'],
+    ['Two', 'https://a.example/2.m3u8', 'MyUA', undefined],
+    ['Three', 'https://a.example/3.ts', 'Kodi/20', 'https://r.example/'],
+    ['Four', 'https://a.example/4.m3u8', undefined, undefined],
+  ]);
+});

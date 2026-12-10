@@ -56,7 +56,7 @@ function Shell() {
   }, []);
   useEffect(() => { A.go(s.startScreen || 'home'); }, []); // eslint-disable-line
   useKiosk(KIOSK);
-  useEffect(() => { A.setIdle(saver); }, [saver]); // eslint-disable-line
+  useEffect(() => { A.setIdle(saver); window.dispatchEvent(new CustomEvent('golan:saver', { detail: saver })); }, [saver]); // eslint-disable-line
   const tvOn = s.screen === 'media' && s.np.kind === 'tv' && s.playing;
   // Auto screensaver after N minutes without touch (Settings → שומר מסך: on/off and delay).
   useEffect(() => {
