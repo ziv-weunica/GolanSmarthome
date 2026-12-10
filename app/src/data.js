@@ -1,4 +1,6 @@
 export const AMBER = '#f0a04b';
+// Devices marked hidden in Settings → ניהול התקנים stay configured (and still follow scenes) but aren't shown.
+export const shown = (list) => (list || []).filter((x) => !x.hidden);
 export const PHOTOS = [
   { id: 'bay', src: `${import.meta.env.BASE_URL}assets/family-bay.jpeg`, pos: '50% 40%' },
   { id: 'sunset', src: `${import.meta.env.BASE_URL}assets/family-sunset.jpeg`, pos: '50% 35%' },
@@ -15,6 +17,7 @@ export const NAV = [
   { id: 'settings', label: 'הגדרות', title: 'הגדרות', d: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4' },
 ];
 export const STATIONS = [
+  // Built-in stations: the default favourites, and the fallback when the station list can't be loaded.
   // `url`: live internet stream, played on the tablet's own speaker (checked Dec 2026).
   { id: 'glz', name: 'גלגלצ', freq: '91.8 FM', genre: 'פופ ולהיטים', url: 'https://glzwizzlv.bynetcdn.com/glglz_mp3' },
   { id: 'kan88', name: 'כאן 88', freq: '88.0 FM', genre: 'מוזיקה אלטרנטיבית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_88.mp3' },
@@ -49,7 +52,6 @@ export const MEMBERS = [
 export const PREFS = [
   { k: 'night', name: 'מצב לילה אוטומטי', desc: 'עמעום המסך בין 23:00 ל־06:00' },
   { k: 'motion', name: 'התראות תנועה', desc: 'מהמצלמות החיצוניות בלבד' },
-  { k: 'saverAuto', name: 'שומר מסך אוטומטי', desc: 'אחרי 2 דקות ללא מגע' },
   { k: 'lock', name: 'קוד לנטרול אזעקה', desc: 'נדרש לפני כיבוי המערכת' },
   { k: 'sounds', name: 'צלילי מגע', desc: 'משוב קולי בלחיצה' },
 ];
@@ -71,10 +73,12 @@ export const DEFAULTS = {
     { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
     { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 500%', pos: '0% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
   ],
+  // Radio favourites (shown first; the full list comes from Radio Browser). Starts with the built-in stations.
+  radioFavs: STATIONS.map((x) => ({ id: x.id, name: x.name, url: x.url, logo: '', genre: x.genre, freq: x.freq })),
   mediaTab: 'radio', np: { kind: 'radio', id: 'glz' }, playing: true, volume: 45,
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
-  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true },
+  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2 },
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
 };

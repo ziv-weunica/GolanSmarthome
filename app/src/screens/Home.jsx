@@ -1,6 +1,6 @@
 import React from 'react';
 import { useHome } from '../store.jsx';
-import { AMBER, PHOTOS, SCENES } from '../data.js';
+import { AMBER, PHOTOS, SCENES, shown } from '../data.js';
 import { mono, serif } from '../ui.jsx';
 import { npInfo } from './Media.jsx';
 
@@ -13,9 +13,9 @@ export default function Home({ now }) {
   const hero = PHOTOS.find((p) => p.id === s.heroPhoto) || PHOTOS[0];
   const np = npInfo(s.np);
   const tiles = [
-    { label: 'תאורה', value: s.lights.filter((l) => l.on).length + ' דולקים', note: 'מתוך ' + s.lights.length + ' גופי תאורה', nc: '#a89c8f', go: 'lights' },
-    { label: 'תריסים', value: s.shades.filter((x) => x.pos > 0).length + ' פתוחים', note: 'סגירה אוטומטית בשקיעה', nc: '#a89c8f', go: 'shades' },
-    { label: 'מצלמות', value: s.cams.length + ' פעילות', note: s.armed ? 'מערכת דרוכה' : 'אין אירועים חריגים', nc: s.armed ? '#f08a83' : '#7fc49a', go: 'cams' },
+    { label: 'תאורה', value: shown(s.lights).filter((l) => l.on).length + ' דולקים', note: 'מתוך ' + shown(s.lights).length + ' גופי תאורה', nc: '#a89c8f', go: 'lights' },
+    { label: 'תריסים', value: shown(s.shades).filter((x) => x.pos > 0).length + ' פתוחים', note: 'סגירה אוטומטית בשקיעה', nc: '#a89c8f', go: 'shades' },
+    { label: 'מצלמות', value: shown(s.cams).length + ' פעילות', note: s.armed ? 'מערכת דרוכה' : 'אין אירועים חריגים', nc: s.armed ? '#f08a83' : '#7fc49a', go: 'cams' },
     { label: s.playing ? 'מתנגן עכשיו' : 'מדיה', value: np.title, note: s.playing ? np.kind : 'מושהה', nc: s.playing ? '#f6c38a' : '#a89c8f', go: 'media' },
   ];
   return (

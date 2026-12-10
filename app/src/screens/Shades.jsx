@@ -1,6 +1,6 @@
 import React from 'react';
 import { useHome } from '../store.jsx';
-import { AMBER } from '../data.js';
+import { AMBER, shown } from '../data.js';
 import { Range, serif } from '../ui.jsx';
 import { validIp } from '../shelly.js';
 
@@ -19,7 +19,7 @@ export default function Shades() {
         </div>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gridTemplateRows: '1fr 1fr', gap: 14 }}>
-        {s.shades.map((x) => (
+        {shown(s.shades).map((x) => (
           <div key={x.id} style={{ borderRadius: 22, background: '#1f1b18', padding: 16, display: 'grid', gridTemplateColumns: '96px 1fr', gap: 16, minHeight: 0 }}>
             <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '3px solid #3a332d', background: 'linear-gradient(180deg,#9cc9d6 0%,#cfe3e0 55%,#e8d2a8 100%)' }}>
               <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: (100 - x.pos) * 0.92 + 4 + '%', background: 'repeating-linear-gradient(180deg,#d8cdbf 0 9px,#b9ad9f 9px 10px)', boxShadow: '0 2px 6px rgba(0,0,0,.35)', transition: 'height .9s cubic-bezier(.4,0,.2,1)' }} />

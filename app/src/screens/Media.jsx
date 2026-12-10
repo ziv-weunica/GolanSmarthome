@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { outputLabel, pickOutput, readOutputs } from '../audio.js';
+import { loadStations, nextStation } from '../radio.js';
 import { isNative, openApp } from '../kiosk.js';
 import { useHome } from '../store.jsx';
 import { APPS, CHANNELS, STATIONS, AMBER } from '../data.js';
 import { Range, Tabs, chip, mono, serif, sel } from '../ui.jsx';
 
 export function npInfo(np) {
-  if (np.kind === 'radio') { const r = STATIONS.find((x) => x.id === np.id) || STATIONS[0]; return { kind: 'רדיו · ' + r.freq, title: r.name, sub: r.genre }; }
+  if (np.kind === 'radio') { const r = np.name ? np : STATIONS.find((x) => x.id === np.id) || STATIONS[0]; return { kind: 'רדיו' + (r.freq ? ' · ' + r.freq : ''), title: r.name, sub: r.genre || '' }; }
   if (np.kind === 'tv') { const c = CHANNELS.find((x) => x.id === np.id) || CHANNELS[0]; return { kind: 'טלוויזיה · ערוץ ' + c.num, title: c.name, sub: 'שידור חי · טלוויזיה בסלון' }; }
   const a = APPS.find((x) => x.id === np.id) || APPS[0]; return { kind: 'סטרימינג', title: a.name, sub: 'ממשיכים לצפות · טלוויזיה בסלון' };
 }
@@ -46,6 +47,60 @@ export function Equalizer({ active, height = 52, bars = EQ_BARS, gap = 4, width 
 }
 const MINI_BARS = [{ h: 0.7, dur: 0.7, delay: -0.2 }, { h: 1, dur: 0.95, delay: -0.6 }, { h: 0.8, dur: 0.8, delay: -0.4 }, { h: 0.6, dur: 1.1, delay: -0.1 }];
 
+// The Israeli station list from Radio Browser (cached for a day). state: 'loading' | 'ok' | 'error'.
+function useStations() {
+  const [st, setSt] = useState({ state: 'loading', list: [] });
+  const load = (force) => { setSt((x) => ({ ...x, state: 'loading' })); loadStations({ force }).then((list) => setSt({ state: list.length ? 'ok' : 'error', list }), () => setSt({ state: 'error', list: [] })); };
+  useEffect(() => { load(false); }, []);
+  return { ...st, reload: () => load(true) };
+}
+
+const STAR = 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z';
+const norm = (x) => String(x || '').toLowerCase();
+function RadioTab({ item, sounding, playStation, stations }) {
+  const { s, A } = useHome();
+  const [q, setQ] = useState('');
+  const favs = s.radioFavs || [];
+  const isFav = (r) => favs.some((f) => f.id === r.id || norm(f.name) === norm(r.name));
+  const toggleFav = (r) => A.set({ radioFavs: isFav(r) ? favs.filter((f) => !(f.id === r.id || norm(f.name) === norm(r.name))) : [...favs, r] });
+  const match = (r) => !q || norm(r.name).includes(norm(q)) || norm(r.genre).includes(norm(q));
+  const rest = stations.list.filter((r) => !isFav(r));
+  const row = (r) => {
+    const on = s.np.kind === 'radio' && (s.np.id === r.id || (!!s.np.name && norm(s.np.name) === norm(r.name)));
+    const fav = isFav(r);
+    return (
+      <div key={r.id} role="button" onClick={() => playStation(r)} style={{ ...item(on), flex: 'none', height: 68, borderRadius: 18, padding: '0 14px 0 8px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'right' }}>
+        <span style={{ position: 'relative', width: 44, height: 44, flex: 'none', borderRadius: 12, overflow: 'hidden', background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>
+          {on && sounding ? <Equalizer active height={20} bars={MINI_BARS} gap={2} width={20} />
+            : <>{r.name[0]}{r.logo && <img src={r.logo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }} />}</>}
+        </span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ fontSize: 17, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+          <span style={{ fontSize: 13, color: '#a89c8f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.genre || (r.freq ? '' : 'רדיו')}</span>
+        </span>
+        {r.freq && <span style={{ fontFamily: mono, fontSize: 14, color: '#d9cfc4', direction: 'ltr' }}>{r.freq}</span>}
+        <button title={fav ? 'הסר ממועדפים' : 'הוסף למועדפים'} onClick={(e) => { e.stopPropagation(); toggleFav(r); }} style={{ width: 44, height: 44, flex: 'none', border: 0, borderRadius: 12, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? AMBER : '#8d8177' }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill={fav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={STAR} /></svg>
+        </button>
+      </div>);
+  };
+  const head = (t, extra) => <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, color: '#a89c8f', marginTop: 4 }}><span>{t}</span>{extra}</div>;
+  const F = favs.filter(match), R = rest.filter(match);
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש תחנה…" style={{ flex: 'none', height: 42, borderRadius: 14, border: '1px solid rgba(255,240,225,.12)', background: '#1f1b18', color: '#f4ede4', padding: '0 14px', font: 'inherit', fontSize: 15 }} />
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {head('מועדפים')}
+        {F.length ? F.map(row) : <span style={{ fontSize: 14, color: '#8d8177' }}>{q ? 'אין התאמה במועדפים' : 'סמנו ★ ליד תחנה כדי להוסיף אותה לכאן'}</span>}
+        {head('כל התחנות בישראל', stations.state === 'error' && <button onClick={stations.reload} style={{ border: 0, background: 'transparent', color: AMBER, cursor: 'pointer', fontSize: 14 }}>נסה שוב</button>)}
+        {stations.state === 'loading' && !stations.list.length ? <span style={{ fontSize: 14, color: '#8d8177' }}>טוען תחנות…</span>
+          : stations.state === 'error' && !stations.list.length ? <span style={{ fontSize: 14, color: '#8d8177' }}>לא ניתן לטעון את רשימת התחנות כרגע (צריך חיבור לאינטרנט).</span>
+          : R.length ? R.map(row) : <span style={{ fontSize: 14, color: '#8d8177' }}>אין תחנות נוספות{q ? ' שמתאימות לחיפוש' : ''}</span>}
+        <span style={{ fontSize: 12, color: '#6b625a', marginTop: 6 }}>רשימת התחנות: Radio Browser (radio-browser.info), מתעדכנת פעם ביום</span>
+      </div>
+    </div>);
+}
+
 const round = { borderRadius: '50%', border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
 export default function Media() {
@@ -56,8 +111,18 @@ export default function Media() {
   const sounding = isRadio && s.playing && radio === 'playing'; // the stream is really playing
   // Radio streams on the tablet's speaker (see store.jsx). TV and apps are not connected: local state only.
   const play = (kind, id) => A.set({ np: { kind, id }, playing: true });
+  const playStation = (st) => A.set({ np: { kind: 'radio', ...st }, playing: true });
+  // Radio: next/previous favourite (or, for a station that isn't one, the next in the full list).
+  const stations = useStations();
   const step = (d) => {
-    const list = isRadio ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
+    if (isRadio) {
+      const favs = s.radioFavs || [];
+      const list = favs.some((x) => x.id === s.np.id) || !stations.list.length ? favs : stations.list;
+      const n = nextStation(list.length ? list : STATIONS, s.np.id, d);
+      if (n) playStation(n);
+      return;
+    }
+    const list = s.np.kind === 'tv' ? CHANNELS : APPS;
     const i = list.findIndex((x) => x.id === s.np.id);
     play(s.np.kind, list[(i + d + list.length) % list.length].id);
   };
@@ -112,16 +177,7 @@ export default function Media() {
                 <button key={a.id} onClick={() => play('app', a.id)} style={{ ...item(s.np.kind === 'app' && s.np.id === a.id), height: 84, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 600, letterSpacing: '.02em', direction: 'ltr' }}>{a.name}</button>))}
             </div>
           </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {STATIONS.map((r) => (
-              <button key={r.id} onClick={() => play('radio', r.id)} style={{ ...item(s.np.kind === 'radio' && s.np.id === r.id), height: 72, borderRadius: 18, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 16, textAlign: 'right' }}>
-                <span style={{ width: 44, height: 44, borderRadius: 12, background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>{sounding && s.np.id === r.id ? <Equalizer active height={20} bars={MINI_BARS} gap={2} width={20} /> : r.name[0]}</span>
-                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 17, fontWeight: 500 }}>{r.name}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{r.genre}</span></span>
-                <span style={{ fontFamily: mono, fontSize: 14, color: '#d9cfc4', direction: 'ltr' }}>{r.freq}</span>
-              </button>))}
-          </div>
-        )}
+        ) : <RadioTab item={item} sounding={sounding} playStation={playStation} stations={stations} />}
       </div>
     </div>
   );

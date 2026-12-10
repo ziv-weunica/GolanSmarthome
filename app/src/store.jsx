@@ -141,7 +141,7 @@ export function HomeProvider({ children }) {
   const audioRef = useRef(null);
   // Never start the radio by itself when the app opens (only after a tap or a scene).
   useEffect(() => { if (stRef.current.np.kind === 'radio') dispatch({ t: 'set', p: { playing: false } }); }, []);
-  const radioUrl = state.np.kind === 'radio' && state.playing ? (STATIONS.find((x) => x.id === state.np.id)?.url || '') : '';
+  const radioUrl = state.np.kind === 'radio' && state.playing ? (state.np.url || STATIONS.find((x) => x.id === state.np.id)?.url || '') : '';
   useEffect(() => {
     let a = audioRef.current;
     if (!a) {
@@ -204,7 +204,7 @@ export function HomeProvider({ children }) {
         const set = { scene: id };
         if (id === 'morning') { L((l) => (l.room === 'אוכל ומטבח' ? { on: true, level: 100 } : { on: false })); S(() => 100); A.setArmed(false); }
         if (id === 'away') { L(() => ({ on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
-        if (id === 'evening') { L(ROOMS_ON(['סלון', 'מעבר ומרפסת'], 40)); S((x) => (x.id === 1 ? 30 : null)); Object.assign(set, { np: { kind: 'radio', id: 'glz' }, playing: true }); }
+        if (id === 'evening') { L(ROOMS_ON(['סלון', 'מעבר ומרפסת'], 40)); S((x) => (x.id === 1 ? 30 : null)); Object.assign(set, { np: { kind: 'radio', ...(s.radioFavs?.[0] || STATIONS[0]) }, playing: true }); }
         if (id === 'cinema') { L((l) => (l.id === 3 ? { on: true, level: 15 } : { on: false })); S((x) => (x.id === 1 ? 0 : null)); Object.assign(set, { np: { kind: 'app', id: 'nf' }, mediaTab: 'tv', playing: true }); }
         if (id === 'dinner') L(ROOMS_ON(['סלון', 'אוכל ומטבח', 'מעבר ומרפסת'], 70));
         if (id === 'night') { L((l) => (l.id === 14 ? { on: true, level: 30 } : { on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }

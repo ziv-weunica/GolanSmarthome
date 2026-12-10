@@ -1,13 +1,14 @@
 import React from 'react';
 import { useHome } from '../store.jsx';
-import { AMBER, ROOMS } from '../data.js';
+import { AMBER, ROOMS, shown } from '../data.js';
 import { Range, Switch, chip, mono } from '../ui.jsx';
 import { validIp } from '../shelly.js';
 
 export default function Lights() {
   const { s, A } = useHome();
-  const on = s.lights.filter((l) => l.on);
-  const view = s.lights.filter((l) => s.room === 'הכל' || l.room === s.room);
+  const lights = shown(s.lights);
+  const on = lights.filter((l) => l.on);
+  const view = lights.filter((l) => s.room === 'הכל' || l.room === s.room);
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
