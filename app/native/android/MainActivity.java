@@ -72,6 +72,7 @@ public class MainActivity extends BridgeActivity {
         if (videoLayer == null) {
             // A full-screen layer above the WebView that only the video view itself takes touches in.
             videoLayer = new FrameLayout(this);
+            videoLayer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // pixel positions from the web page are left-based
             addContentView(videoLayer, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
@@ -129,7 +130,9 @@ public class MainActivity extends BridgeActivity {
     }
 
     private FrameLayout.LayoutParams videoParams() {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, rw), Math.max(1, rh));
+        // Explicit top-left: the default gravity is "start", which on a Hebrew (RTL) tablet is the RIGHT edge,
+        // and leftMargin is then ignored, so the video sat over the side navigation instead of its box.
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, rw), Math.max(1, rh), Gravity.TOP | Gravity.LEFT);
         lp.leftMargin = rx;
         lp.topMargin = ry;
         return lp;
