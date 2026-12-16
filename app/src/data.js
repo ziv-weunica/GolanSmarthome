@@ -1,3 +1,4 @@
+import { defaultScenes } from './scenes.js';
 export const AMBER = '#f0a04b';
 export const PHOTOS = [
   { id: 'bay', src: `${import.meta.env.BASE_URL}assets/family-bay.jpeg`, pos: '50% 40%' },
@@ -29,14 +30,6 @@ export const CHANNELS = [
 ];
 export const APPS = [{ id: 'nf', name: 'Netflix' }, { id: 'yt', name: 'YouTube' }, { id: 'dp', name: 'Disney+' }, { id: 'atv', name: 'Apple TV' }];
 export const ROOMS = ['הכל', 'סלון', 'אוכל ומטבח', 'חדרי שינה', 'שירותים ושירות', 'מעבר ומרפסת'];
-export const SCENES = [
-  { id: 'morning', name: 'בוקר טוב', desc: 'תריסים נפתחים, מטבח מואר' },
-  { id: 'away', name: 'יציאה מהבית', desc: 'הכל כבוי, אזעקה דרוכה' },
-  { id: 'evening', name: 'ערב רגוע', desc: 'אור חם 40%, רדיו בסלון' },
-  { id: 'cinema', name: 'מצב קולנוע', desc: 'חושך, תריסים סגורים, Netflix' },
-  { id: 'dinner', name: 'ארוחת שישי', desc: 'סלון ומטבח 70%, מרפסת' },
-  { id: 'night', name: 'לילה טוב', desc: 'כיבוי כללי, שביל 30%' },
-];
 export const EVENTS = [
   { t: '16:12', cam: 'דלת כניסה', e: 'תנועה — שליח בדלת' },
   { t: '14:47', cam: 'חניה רכב', e: 'רכב נכנס לחניה' },
@@ -78,3 +71,5 @@ export const DEFAULTS = {
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
 };
+// Scenes are editable data (Settings → תרחישים); these are the starting six.
+DEFAULTS.scenes = defaultScenes(DEFAULTS.lights, DEFAULTS.shades);

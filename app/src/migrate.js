@@ -1,5 +1,7 @@
 // Upgrades saved state (localStorage) from older versions. Pure: no React, no import.meta.
 // Drops the old server fields (ha, entity, liveCams); adds Shelly fields with defaults. Callers merge the result over DEFAULTS.
+import { sanitizeScenes } from './scenes.js';
+
 export const VICOHOME = 'com.smartaddx.vicohome';
 
 const rows = (list, fix) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object').map(fix) : undefined);
@@ -15,6 +17,7 @@ export function migrate(saved) {
   if (s.cams) s.cams = rows(s.cams, (d) => ({ ...strip(d), snapshot: typeof d.snapshot === 'string' ? d.snapshot : '', app: typeof d.app === 'string' && d.app ? d.app : VICOHOME }));
   // Spotify playback went through the old server; it is gone, so fall back to the radio.
   if (s.np?.kind === 'spotify') { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
+  if ('scenes' in s) { const sc = sanitizeScenes(s.scenes); if (sc) s.scenes = sc; else delete s.scenes; }
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
   return s;

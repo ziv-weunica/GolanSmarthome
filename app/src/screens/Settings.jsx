@@ -5,6 +5,7 @@ import { Switch, Tabs, btnPrimary, mono } from '../ui.jsx';
 import { channelsOf, get, probe, statusUrl, validIp } from '../shelly.js';
 import { canLan } from '../kiosk.js';
 import Scan from './Scan.jsx';
+import Scenes from './Scenes.jsx';
 
 const inp = { flex: 1, minWidth: 0, height: 38, borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: '#2a2420', color: '#f4ede4', padding: '0 12px', font: 'inherit', fontSize: 15, direction: 'rtl' };
 const ltr = { ...inp, direction: 'ltr', fontFamily: mono, fontSize: 13 };
@@ -159,10 +160,10 @@ export default function Settings({ openSaver }) {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Tabs tabs={[['general', 'כללי'], ['devices', 'ניהול התקנים']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
+        <Tabs tabs={[['general', 'כללי'], ['scenes', 'תרחישים'], ['devices', 'ניהול התקנים']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
         {tab === 'devices' && <button onClick={() => setScan(!scan)} style={btnPrimary}>{scan ? 'חזרה להתקנים' : 'סרוק רשת'}</button>}
       </div>
-      {tab === 'general' ? <General openSaver={openSaver} /> : scan ? <Scan /> : <Devices />}
+      {tab === 'general' ? <General openSaver={openSaver} /> : tab === 'scenes' ? <Scenes /> : scan ? <Scan /> : <Devices />}
     </div>
   );
 }

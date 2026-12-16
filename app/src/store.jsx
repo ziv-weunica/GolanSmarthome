@@ -4,6 +4,7 @@ import { migrate } from './migrate.js';
 import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
 import { revertPatch, rowPatch } from './poll.js';
 import { canLan } from './kiosk.js';
+import { sceneActions } from './scenes.js';
 
 const KEY = 'golan-smart-home/v1';
 const load = () => { try { return { ...DEFAULTS, ...migrate(JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch { return DEFAULTS; } };
@@ -196,19 +197,13 @@ export function HomeProvider({ children }) {
       setNet: (p) => dispatch({ t: 'net', p }),
       // Screensaver shown: poll slowly; closed: poll right away.
       setIdle(idle) { const was = idleRef.current; idleRef.current = !!idle; if (was && !idle) wakeRef.current(); },
-      // Scenes: each device gets its own command, in parallel; one that fails doesn't stop the others.
+      // Scenes (editable, see scenes.js): each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
-        const s = stRef.current, L = (fn) => s.lights.forEach((l) => { const p = fn(l); if (p) A.setLight(l.id, p); });
-        const S = (fn) => s.shades.forEach((x) => { const p = fn(x); if (p != null) A.setShade(x.id, p); });
-        const ROOMS_ON = (rooms, level) => (l) => (rooms.includes(l.room) ? { on: true, level } : null);
-        const set = { scene: id };
-        if (id === 'morning') { L((l) => (l.room === 'אוכל ומטבח' ? { on: true, level: 100 } : { on: false })); S(() => 100); A.setArmed(false); }
-        if (id === 'away') { L(() => ({ on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
-        if (id === 'evening') { L(ROOMS_ON(['סלון', 'מעבר ומרפסת'], 40)); S((x) => (x.id === 1 ? 30 : null)); Object.assign(set, { np: { kind: 'radio', id: 'glz' }, playing: true }); }
-        if (id === 'cinema') { L((l) => (l.id === 3 ? { on: true, level: 15 } : { on: false })); S((x) => (x.id === 1 ? 0 : null)); Object.assign(set, { np: { kind: 'app', id: 'nf' }, mediaTab: 'tv', playing: true }); }
-        if (id === 'dinner') L(ROOMS_ON(['סלון', 'אוכל ומטבח', 'מעבר ומרפסת'], 70));
-        if (id === 'night') { L((l) => (l.id === 14 ? { on: true, level: 30 } : { on: false })); S(() => 0); A.setArmed(true); A.setPlaying(false); }
-        dispatch({ t: 'set', p: set });
+        const s = stRef.current, sc = (s.scenes || []).find((x) => x.id === id); if (!sc) return;
+        const act = sceneActions(sc, s);
+        act.lights.forEach(([lid, p]) => A.setLight(lid, p));
+        act.shades.forEach(([sid, pos]) => A.setShade(sid, pos));
+        dispatch({ t: 'set', p: act.set });
       },
     };
     return A;

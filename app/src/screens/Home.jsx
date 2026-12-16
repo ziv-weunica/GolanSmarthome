@@ -1,8 +1,9 @@
 import React from 'react';
 import { useHome } from '../store.jsx';
-import { AMBER, PHOTOS, SCENES } from '../data.js';
+import { AMBER, PHOTOS } from '../data.js';
 import { mono, serif } from '../ui.jsx';
 import { npInfo } from './Media.jsx';
+import { sceneSummary } from '../scenes.js';
 
 export default function Home({ now }) {
   const { s, A } = useHome();
@@ -12,6 +13,7 @@ export default function Home({ now }) {
   const dateStr = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
   const hero = PHOTOS.find((p) => p.id === s.heroPhoto) || PHOTOS[0];
   const np = npInfo(s.np);
+  const scenes = (s.scenes || []).filter((x) => x.show);
   const tiles = [
     { label: 'תאורה', value: s.lights.filter((l) => l.on).length + ' דולקים', note: 'מתוך ' + s.lights.length + ' גופי תאורה', nc: '#a89c8f', go: 'lights' },
     { label: 'תריסים', value: s.shades.filter((x) => x.pos > 0).length + ' פתוחים', note: 'סגירה אוטומטית בשקיעה', nc: '#a89c8f', go: 'shades' },
@@ -33,13 +35,14 @@ export default function Home({ now }) {
       </div>
       <div style={{ borderRadius: 24, background: '#1f1b18', padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>תרחישים</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>הקשה אחת — כל הבית</span></div>
-        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gridAutoRows: '1fr', gap: 10 }}>
-          {SCENES.map((sc) => { const on = s.scene === sc.id; return (
+        {!scenes.length && <button onClick={() => A.go('settings')} style={{ flex: 1, borderRadius: 16, border: '1px dashed rgba(255,240,225,.18)', background: 'transparent', color: '#a89c8f', fontSize: 15, cursor: 'pointer' }}>אין תרחישים במסך הבית — מוסיפים בהגדרות ← תרחישים</button>}
+        {!!scenes.length && <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'grid', gridTemplateColumns: '1fr 1fr', gridAutoRows: `minmax(${scenes.length > 6 ? 88 : 0}px,1fr)`, gap: 10 }}>
+          {scenes.map((sc) => { const on = s.scene === sc.id; return (
             <button key={sc.id} onClick={() => A.runScene(sc.id)} style={{ borderRadius: 16, border: `1px solid ${on ? AMBER : 'transparent'}`, background: on ? AMBER : '#2a2420', padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', transition: 'all .2s' }}>
               <span style={{ fontSize: 17, fontWeight: 500, color: on ? '#14110f' : '#f4ede4' }}>{sc.name}</span>
-              <span style={{ fontSize: 13, color: on ? '#3d2a16' : '#a89c8f' }}>{sc.desc}</span>
+              <span style={{ fontSize: 13, color: on ? '#3d2a16' : '#a89c8f' }}>{sc.desc || sceneSummary(sc)}</span>
             </button>); })}
-        </div>
+        </div>}
       </div>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
         {tiles.map((t) => (

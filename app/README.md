@@ -16,12 +16,18 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 - Scenes send their commands to all devices at once; one that fails doesn't stop the others.
 - Not connected to anything (local state only, marked "לא מחובר"): the TV and the alarm.
 
+## Scenes (תרחישים)
+- Settings → תרחישים: edit the six built-in scenes, add new ones, delete, reorder (▲▼), and choose with the switch whether each one appears on the home screen.
+- A scene sets, per device, "ללא שינוי" (left as is) / off / on at a level; per shade a position; the alarm (keep / arm / disarm); and media (keep / stop / a radio station / a TV app).
+- "צלם מצב נוכחי" fills the scene with every light and shade as they are right now; "הפעל עכשיו" runs it.
+- Scenes are stored with the rest of the settings on the tablet (localStorage). Logic: `app/src/scenes.js`; editor: `app/src/screens/Scenes.jsx`.
+
 ## Cameras
 - The VicoHome camera has no local access, so the camera screen shows a "פתח ב־VicoHome" button (APK only) that opens the VicoHome app (`com.smartaddx.vicohome`). Android's Back button returns to the home app.
 - For a future camera with a local snapshot URL: Settings → ניהול התקנים → מצלמות → enter the image URL (`http://…/snapshot.jpg`); the camera screen then shows it, refreshed every 2 seconds.
 
 ## Tests
-    node --test app/tests/*.test.mjs   # from the repo root: Shelly URLs/status parsing (sample JSON), migration, PIN
+    node --test app/tests/*.test.mjs   # from the repo root: Shelly URLs/status parsing (sample JSON), migration, PIN, scenes
 
 ## Radio
 - Radio stations stream live on the tablet's own speaker. Stream URLs are in `app/src/data.js` → `STATIONS` (`url`).
@@ -32,6 +38,7 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 
 ## Spotify
 Media → ספוטיפיי has a button that opens the Spotify app on the tablet (APK only); Android's Back button returns to the home app.
+Options for an in-app player (not implemented yet): `docs/spotify-player-options.md`.
 
 ## Tablet kiosk mode
 - On automatically inside the Android APK; in a browser add `?kiosk` to the URL (e.g. `https://ziv-weunica.github.io/GolanSmarthome/?kiosk`).
