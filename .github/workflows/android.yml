@@ -82,6 +82,10 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs "$APK" | grep -i 'certificate SHA-256'
+          # R8 must keep the JavaScript bridge methods, and the manifest must have the version and the Spotify link.
+          for m in openApp openUrl takeLink audioOutputs; do unzip -p "$APK" 'classes*.dex' | grep -aq "$m" || { echo "bridge method $m missing (R8)"; exit 1; }; done
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:" 
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -q 'golan-smarthome' || { echo "Spotify link missing"; exit 1; }
           mkdir -p out && cp "$APK" "out/golan-smart-home-1.0.${{ github.run_number }}.apk"
           echo "### APK: golan-smart-home-1.0.${{ github.run_number }}.apk — $(du -h "$APK" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
           ls -l out
