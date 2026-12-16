@@ -20,6 +20,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Caches Gradle's downloads between builds (fewer requests to Maven Central, which sometimes answers 429).
+      - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
         # The default package list includes the removed 'tools' package, which fails sdkmanager.
         with: { packages: platform-tools }
