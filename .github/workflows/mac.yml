@@ -1,10 +1,7 @@
 name: Build Mac app
+# Paused: work is focused on the Android APK. Runs only manually (Actions → Build Mac app → Run workflow).
+# To re-enable automatic builds, restore the push / pull_request triggers.
 on:
-  push:
-    branches: [main]
-    paths: ['app/**', '.github/workflows/mac.yml']
-  pull_request:
-    paths: ['app/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: read
