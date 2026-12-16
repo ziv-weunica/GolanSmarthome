@@ -5,7 +5,8 @@
 //     lights: { [lightId]: { on, level } },  // lights not listed are left as they are
 //     shades: { [shadeId]: pos },            // 0 closed … 100 open; not listed = left as is
 //     armed: 'keep' | 'arm' | 'disarm',
-//     media: 'keep' | 'stop' | 'radio:<stationId>' | 'app:<appId>' | 'spotify:<playlist uri>' }
+//     media: 'keep' | 'stop' | 'radio:<stationId>' | 'tv' | 'spotify:<playlist uri>' }
+//     ('tv' = the channel playing now, or the first channel of the M3U list; old 'app:<id>' values become 'tv')
 
 export const ARMED = [['keep', 'ללא שינוי'], ['arm', 'דריכה'], ['disarm', 'נטרול']];
 export const LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -26,7 +27,7 @@ export function defaultScenes(lights, shades) {
     { id: 'morning', name: 'בוקר טוב', desc: 'תריסים נפתחים, מטבח מואר', lights: per((l) => (l.room === 'אוכל ומטבח' ? { on: true, level: 100 } : off)), shades: allShades(100), armed: 'disarm', media: 'keep' },
     { id: 'away', name: 'יציאה מהבית', desc: 'הכל כבוי, אזעקה דרוכה', lights: per(() => off), shades: allShades(0), armed: 'arm', media: 'stop' },
     { id: 'evening', name: 'ערב רגוע', desc: 'אור חם 40%, רדיו בסלון', lights: rooms(['סלון', 'מעבר ומרפסת'], 40), shades: { 1: 30 }, armed: 'keep', media: 'radio:glz' },
-    { id: 'cinema', name: 'מצב קולנוע', desc: 'חושך, תריסים סגורים, Netflix', lights: per((l) => (l.id === 3 ? { on: true, level: 15 } : off)), shades: { 1: 0 }, armed: 'keep', media: 'app:nf' },
+    { id: 'cinema', name: 'מצב קולנוע', desc: 'חושך, תריסים סגורים, טלוויזיה', lights: per((l) => (l.id === 3 ? { on: true, level: 15 } : off)), shades: { 1: 0 }, armed: 'keep', media: 'tv' },
     { id: 'dinner', name: 'ארוחת שישי', desc: 'סלון ומטבח 70%, מרפסת', lights: rooms(['סלון', 'אוכל ומטבח', 'מעבר ומרפסת'], 70), shades: {}, armed: 'keep', media: 'keep' },
     { id: 'night', name: 'לילה טוב', desc: 'כיבוי כללי, שביל 30%', lights: per((l) => (l.id === 14 ? { on: true, level: 30 } : off)), shades: allShades(0), armed: 'arm', media: 'stop' },
   ].map((sc) => ({ show: true, ...sc }));
@@ -41,7 +42,8 @@ export function captureState(lights, shades) {
 }
 
 // What running a scene does, as plain data: commands for existing devices only, plus a state patch.
-export function sceneActions(scene, { lights, shades }) {
+// `stations`: radio stations to look the id up in (favourites first), so the stream url comes along.
+export function sceneActions(scene, { lights, shades, stations = [] }) {
   const L = scene.lights || {}, S = scene.shades || {};
   const out = {
     lights: lights.filter((l) => L[l.id]).map((l) => [l.id, L[l.id].on ? { on: true, level: L[l.id].level } : { on: false }]),
@@ -52,8 +54,12 @@ export function sceneActions(scene, { lights, shades }) {
   if (scene.armed === 'disarm') out.set.armed = false;
   const [kind, id] = String(scene.media || 'keep').split(':');
   if (kind === 'stop') out.set.playing = false;
-  if (kind === 'radio' && id) Object.assign(out.set, { np: { kind: 'radio', id }, playing: true });
-  if (kind === 'app' && id) Object.assign(out.set, { np: { kind: 'app', id }, mediaTab: 'tv', playing: true });
+  if (kind === 'radio' && id) {
+    const st = stations.find((x) => String(x.id) === id);
+    Object.assign(out.set, { np: st ? { kind: 'radio', ...st } : { kind: 'radio', id }, playing: true });
+  }
+  // TV: store.jsx picks the channel (the M3U list lives there) and opens the media screen.
+  if (kind === 'tv') { out.tv = true; Object.assign(out.set, { mediaTab: 'tv', screen: 'media' }); }
   // Spotify plays on a Spotify Connect device (store.jsx calls the API); the radio stops.
   if (kind === 'spotify' && id) { out.spotify = String(scene.media).slice('spotify:'.length); out.set.playing = false; }
   return out;
@@ -81,7 +87,7 @@ export function sanitizeScenes(list) {
       id: x.id, name: typeof x.name === 'string' ? x.name : 'תרחיש', desc: typeof x.desc === 'string' ? x.desc : '',
       show: x.show !== false, lights, shades,
       armed: ['keep', 'arm', 'disarm'].includes(x.armed) ? x.armed : 'keep',
-      media: typeof x.media === 'string' && /^(keep|stop|radio:.+|app:.+|spotify:.+)$/.test(x.media) ? x.media : 'keep',
+      media: typeof x.media !== 'string' ? 'keep' : /^app:/.test(x.media) ? 'tv' : /^(keep|stop|tv|radio:.+|spotify:.+)$/.test(x.media) ? x.media : 'keep',
     };
   });
 }

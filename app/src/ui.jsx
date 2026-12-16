@@ -22,3 +22,9 @@ export const Range = ({ value, min = 0, max = 100, step = 1, onChange, inset = '
 );
 export const Card = { borderRadius: 22, background: '#1f1b18' };
 export const btnPrimary = { height: 40, padding: '0 18px', borderRadius: 20, border: 0, background: AMBER, color: '#14110f', fontSize: 14, fontWeight: 500, cursor: 'pointer' };
+// Shown on a device screen when every device of that kind is hidden (Settings → ניהול התקנים, eye button).
+export const NoneShown = ({ what }) => (
+  <div style={{ gridColumn: '1 / -1', alignSelf: 'center', justifySelf: 'center', textAlign: 'center', color: '#a89c8f', fontSize: 16, lineHeight: 1.7, padding: 40 }}>
+    אין {what} מוצגים.<br />מציגים אותם בהגדרות → ניהול התקנים (כפתור העין ליד כל התקן).
+  </div>
+);

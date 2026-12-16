@@ -15,9 +15,15 @@ export function migrate(saved) {
   if (s.lights) s.lights = rows(s.lights, (d) => ({ ...net(d), kind: d.kind === 'switch' ? 'switch' : 'light' }));
   if (s.shades) s.shades = rows(s.shades, net);
   if (s.cams) s.cams = rows(s.cams, (d) => ({ ...strip(d), snapshot: typeof d.snapshot === 'string' ? d.snapshot : '', app: typeof d.app === 'string' && d.app ? d.app : VICOHOME }));
+  // The old placeholder crop of a family photo -> the photos of the real spots (entrance / parking).
+  if (s.cams) s.cams = s.cams.map((d) => (typeof d.src === 'string' && d.src.endsWith('assets/family-canal.jpeg') && (d.id === 1 || d.id === 2)
+    ? { ...d, src: d.src.replace('family-canal.jpeg', d.id === 1 ? 'cam-entrance.jpg' : 'cam-parking.jpg'), size: 'cover', pos: d.id === 1 ? '50% 50%' : '50% 45%' } : d));
   // Spotify playback went through the old server; it is gone, so fall back to the radio.
   if (s.np?.kind === 'spotify') { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
   if ('scenes' in s) { const sc = sanitizeScenes(s.scenes); if (sc) s.scenes = sc; else delete s.scenes; }
+  // The fake TV channels / streaming apps were replaced by channels from an M3U playlist (they carry a stream url).
+  if (s.np?.kind === 'app' || (s.np?.kind === 'tv' && !s.np.url)) { s.np = { kind: 'radio', id: 'glz' }; s.playing = false; }
+  if ('tvPrefs' in s && (!s.tvPrefs || typeof s.tvPrefs !== 'object' || !Array.isArray(s.tvPrefs.hidden) || !Array.isArray(s.tvPrefs.hiddenGroups))) delete s.tvPrefs;
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
   if ('spotify' in s && (!s.spotify || typeof s.spotify !== 'object')) delete s.spotify;

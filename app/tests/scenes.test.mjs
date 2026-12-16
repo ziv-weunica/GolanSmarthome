@@ -21,8 +21,11 @@ test('default scenes reproduce the old hard-coded behaviour', () => {
   assert.deepEqual(evening.lights, [[1, { on: true, level: 40 }], [3, { on: true, level: 40 }], [14, { on: true, level: 40 }]]);
   assert.deepEqual(evening.shades, [[1, 30]]);
   assert.deepEqual(evening.set, { scene: 'evening', np: { kind: 'radio', id: 'glz' }, playing: true });
+  const withUrl = sceneActions(sc.evening, { lights, shades, stations: [{ id: 'glz', name: 'גלגלצ', url: 'https://x/glz' }] });
+  assert.deepEqual(withUrl.set.np, { kind: 'radio', id: 'glz', name: 'גלגלצ', url: 'https://x/glz' });
   const cinema = sceneActions(sc.cinema, { lights, shades });
-  assert.deepEqual(cinema.set, { scene: 'cinema', np: { kind: 'app', id: 'nf' }, mediaTab: 'tv', playing: true });
+  assert.equal(cinema.tv, true);
+  assert.deepEqual(cinema.set, { scene: 'cinema', mediaTab: 'tv', screen: 'media' });
   assert.deepEqual(sceneActions(sc.night, { lights, shades }).set, { scene: 'night', armed: true, playing: false });
 });
 
@@ -55,4 +58,10 @@ test('a Spotify playlist scene stops the radio and names the playlist', () => {
   assert.equal(a.spotify, 'spotify:playlist:37i9');
   assert.deepEqual(a.set, { scene: 'sp', playing: false });
   assert.equal(sanitizeScenes([{ id: 'x', media: 'spotify:spotify:playlist:1' }])[0].media, 'spotify:spotify:playlist:1');
+});
+
+test('old streaming-app scenes become TV scenes', () => {
+  const [a, b] = sanitizeScenes([{ id: 'a', media: 'app:nf' }, { id: 'b', media: 'tv' }]);
+  assert.equal(a.media, 'tv');
+  assert.equal(b.media, 'tv');
 });

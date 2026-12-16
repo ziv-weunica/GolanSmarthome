@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
-import { AMBER, APPS, ROOMS, STATIONS } from '../data.js';
+import { AMBER, ROOMS, STATIONS } from '../data.js';
 import { Switch, btnPrimary } from '../ui.jsx';
 import { ARMED, LEVELS, POSITIONS, captureState, newScene, sceneSummary } from '../scenes.js';
 import { getPlaylists, isConnected } from '../spotify.js';
@@ -13,7 +13,12 @@ const ghost = { height: 34, flex: 'none', borderRadius: 10, border: '1px solid r
 const h4 = { margin: 0, fontSize: 15, fontWeight: 500, color: '#a89c8f' };
 const rowSt = { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid rgba(255,240,225,.06)' };
 
-const MEDIA = [['keep', 'ללא שינוי'], ['stop', 'עצירת מדיה'], ...STATIONS.map((x) => [`radio:${x.id}`, `רדיו · ${x.name}`]), ...APPS.map((x) => [`app:${x.id}`, `טלוויזיה · ${x.name}`])];
+// Media options: radio favourites (then the built-in stations), and TV (the current / first channel).
+const mediaOptions = (favs) => {
+  const seen = new Set(), radio = [];
+  for (const x of [...(favs || []), ...STATIONS]) if (x?.id != null && !seen.has(String(x.id))) { seen.add(String(x.id)); radio.push([`radio:${x.id}`, `רדיו · ${x.name}`]); }
+  return [['keep', 'ללא שינוי'], ['stop', 'עצירת מדיה'], ['tv', 'טלוויזיה · הערוץ האחרון'], ...radio];
+};
 
 // One select per light: ללא שינוי / כבוי / דולק N%. A relay ('switch') only has דולק.
 const lightValue = (p, kind) => (!p ? 'keep' : !p.on ? 'off' : kind === 'switch' ? '100' : String(p.level));
@@ -96,7 +101,7 @@ function Editor({ sc, update }) {
           <h4 style={{ ...h4, marginTop: 14 }}>אזעקה</h4>
           <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מצב אזעקה</span><Select value={sc.armed} onChange={(v) => update({ armed: v })} options={ARMED} /></div>
           <h4 style={{ ...h4, marginTop: 14 }}>מדיה</h4>
-          <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מה מתנגן</span><Select value={sc.media} onChange={(v) => update({ media: v })} options={[...MEDIA, ...spOpts]} style={{ width: 170 }} /></div>
+          <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מה מתנגן</span><Select value={sc.media} onChange={(v) => update({ media: v })} options={[...mediaOptions(s.radioFavs), ...(sc.media.startsWith('radio:') && !mediaOptions(s.radioFavs).some(([v]) => v === sc.media) ? [[sc.media, 'רדיו · תחנה שמורה']] : []), ...spOpts]} style={{ width: 170 }} /></div>
         </div>
       </div>
     </div>

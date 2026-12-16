@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { DEFAULTS, STATIONS } from './data.js';
 import { migrate } from './migrate.js';
+import { readChannels } from './tv.js';
 import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
 import { revertPatch, rowPatch } from './poll.js';
 import { sceneActions } from './scenes.js';
@@ -166,7 +167,7 @@ export function HomeProvider({ children }) {
   const audioRef = useRef(null);
   // Never start the radio by itself when the app opens (only after a tap or a scene).
   useEffect(() => { if (stRef.current.np.kind === 'radio') dispatch({ t: 'set', p: { playing: false } }); }, []);
-  const radioUrl = state.np.kind === 'radio' && state.playing ? (STATIONS.find((x) => x.id === state.np.id)?.url || '') : '';
+  const radioUrl = state.np.kind === 'radio' && state.playing ? (state.np.url || STATIONS.find((x) => x.id === state.np.id)?.url || '') : '';
   useEffect(() => {
     let a = audioRef.current;
     if (!a) {
@@ -211,7 +212,7 @@ export function HomeProvider({ children }) {
         send('s:', id, { pos: x.pos });
       },
       allShades(pos) { stRef.current.shades.forEach((x) => A.setShade(x.id, pos)); },
-      // Alarm, TV and streaming apps are not connected to anything: local state only.
+      // The alarm is not connected to anything: local state only.
       setArmed(armed) { dispatch({ t: 'set', p: { armed } }); },
       setPlaying(playing) { dispatch({ t: 'set', p: { playing } }); },
       setVolume(v) { dispatch({ t: 'set', p: { volume: v } }); },
@@ -224,11 +225,16 @@ export function HomeProvider({ children }) {
       // Scenes (editable, see scenes.js): each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
         const s = stRef.current, sc = (s.scenes || []).find((x) => x.id === id); if (!sc) return;
-        const act = sceneActions(sc, s);
+        const act = sceneActions(sc, { lights: s.lights, shades: s.shades, stations: [...(s.radioFavs || []), ...STATIONS] });
         act.lights.forEach(([lid, p]) => A.setLight(lid, p));
         act.shades.forEach(([sid, pos]) => A.setShade(sid, pos));
+        if (act.tv) {
+          // TV: the channel playing now, else the first channel of the list; without channels just the TV tab.
+          const ch = s.np.kind === 'tv' ? s.np : readChannels(s.tvM3u)?.list[0];
+          if (ch) Object.assign(act.set, { np: { kind: 'tv', ...ch }, playing: true }); else delete act.set.screen;
+        }
         dispatch({ t: 'set', p: act.set });
-        // Spotify (fire and forget): a playlist plays on the remembered device; stop/radio pause Spotify.
+        // Spotify (fire and forget): a playlist plays on the remembered device; stop/radio/TV pause Spotify.
         if (spotify.isConnected()) {
           if (act.spotify) spotify.play(act.spotify, s.spotify?.device);
           else if (act.set.playing !== undefined) spotify.control('pause');

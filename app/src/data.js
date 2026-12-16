@@ -1,5 +1,7 @@
 import { defaultScenes } from './scenes.js';
 export const AMBER = '#f0a04b';
+// Devices marked hidden in Settings → ניהול התקנים stay configured (and still follow scenes) but aren't shown.
+export const shown = (list) => (list || []).filter((x) => !x.hidden);
 export const PHOTOS = [
   { id: 'bay', src: `${import.meta.env.BASE_URL}assets/family-bay.jpeg`, pos: '50% 40%' },
   { id: 'sunset', src: `${import.meta.env.BASE_URL}assets/family-sunset.jpeg`, pos: '50% 35%' },
@@ -16,6 +18,7 @@ export const NAV = [
   { id: 'settings', label: 'הגדרות', title: 'הגדרות', d: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4' },
 ];
 export const STATIONS = [
+  // Built-in stations: the default favourites, and the fallback when the station list can't be loaded.
   // `url`: live internet stream, played on the tablet's own speaker (checked Dec 2026).
   { id: 'glz', name: 'גלגלצ', freq: '91.8 FM', genre: 'פופ ולהיטים', url: 'https://glzwizzlv.bynetcdn.com/glglz_mp3' },
   { id: 'kan88', name: 'כאן 88', freq: '88.0 FM', genre: 'מוזיקה אלטרנטיבית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_88.mp3' },
@@ -24,11 +27,6 @@ export const STATIONS = [
   { id: 'tla', name: 'רדיו תל אביב', freq: '102.0 FM', genre: 'מוזיקה ובידור', url: 'https://102.livecdn.biz/102fm_aac' },
   { id: 'gimel', name: 'כאן גימל', freq: '97.8 FM', genre: 'מוזיקה ישראלית', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_GIMMEL.mp3' },
 ];
-export const CHANNELS = [
-  { id: 'c11', num: '11', name: 'כאן 11' }, { id: 'c12', num: '12', name: 'קשת 12' }, { id: 'c13', num: '13', name: 'רשת 13' },
-  { id: 'c14', num: '14', name: 'עכשיו 14' }, { id: 'c15', num: '15', name: 'i24NEWS' }, { id: 'c23', num: '23', name: 'כאן חינוכית' },
-];
-export const APPS = [{ id: 'nf', name: 'Netflix' }, { id: 'yt', name: 'YouTube' }, { id: 'dp', name: 'Disney+' }, { id: 'atv', name: 'Apple TV' }];
 export const ROOMS = ['הכל', 'סלון', 'אוכל ומטבח', 'חדרי שינה', 'שירותים ושירות', 'מעבר ומרפסת'];
 export const EVENTS = [
   { t: '16:12', cam: 'דלת כניסה', e: 'תנועה — שליח בדלת' },
@@ -42,12 +40,12 @@ export const MEMBERS = [
 export const PREFS = [
   { k: 'night', name: 'מצב לילה אוטומטי', desc: 'עמעום המסך בין 23:00 ל־06:00' },
   { k: 'motion', name: 'התראות תנועה', desc: 'מהמצלמות החיצוניות בלבד' },
-  { k: 'saverAuto', name: 'שומר מסך אוטומטי', desc: 'אחרי 2 דקות ללא מגע' },
   { k: 'lock', name: 'קוד לנטרול אזעקה', desc: 'נדרש לפני כיבוי המערכת' },
   { k: 'sounds', name: 'צלילי מגע', desc: 'משוב קולי בלחיצה' },
 ];
 // Default devices. `ip` + `ch` point at a Shelly channel on the LAN (set them in Settings → ניהול התקנים).
 // `kind`: 'light' (dimmer) or 'switch' (relay, on/off only). `online` is live state, refreshed by polling.
+// A fresh install starts with every device hidden (`hidden`): show the ones that are set up in ניהול התקנים.
 export const DEFAULTS = {
   screen: 'home', scene: 'evening', armed: false, room: 'הכל',
   lights: [
@@ -57,17 +55,22 @@ export const DEFAULTS = {
     [9, 'חדרי שינה', 'חדר שינה נועם', false, 30], [10, 'חדרי שינה', 'חדר שינה עידו', false, 30],
     [11, 'חדרי שינה', 'חדר שינה אורי', false, 30], [12, 'חדרי שינה', 'חדר שינה הורים', false, 30],
     [13, 'שירותים ושירות', 'שירותים הורים', false, 60], [14, 'מעבר ומרפסת', 'מזדרון', true, 40], [15, 'מעבר ומרפסת', 'מרפסת', true, 55],
-  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', ch: 0, kind: 'light', online: false })),
+  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', ch: 0, kind: 'light', online: false, hidden: true })),
   shades: [[1, 'מרפסת', 30], [2, 'חדר עידו', 50], [3, 'חדר אורי', 0], [4, 'חדר הורים', 0]]
-    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', ch: 0, online: false })),
+    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', ch: 0, online: false, hidden: true })),
   cams: [
-    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
-    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 500%', pos: '0% 0%', snapshot: '', app: 'com.smartaddx.vicohome' },
+    // `src`: the picture shown while there is no live snapshot (photos of the real spots).
+    { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/cam-entrance.jpg`, size: 'cover', pos: '50% 50%', snapshot: '', app: 'com.smartaddx.vicohome', hidden: true },
+    { id: 2, name: 'חניה רכב', src: `${import.meta.env.BASE_URL}assets/cam-parking.jpg`, size: 'cover', pos: '50% 45%', snapshot: '', app: 'com.smartaddx.vicohome', hidden: true },
   ],
+  // Radio favourites (shown first; the full list comes from Radio Browser). Starts with the built-in stations.
+  radioFavs: STATIONS.map((x) => ({ id: x.id, name: x.name, url: x.url, logo: '', genre: x.genre, freq: x.freq })),
   mediaTab: 'radio', np: { kind: 'radio', id: 'glz' }, playing: true, volume: 45,
+  tvM3u: '', // TV channels source: an M3U link, or 'file:<name>' for a file loaded on the tablet (Settings → ערוצים)
+  tvPrefs: { hidden: [], hiddenGroups: [] }, // channels / categories hidden from the Media screen
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
-  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true },
+  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2 },
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
   // Spotify app's Client ID (not a secret) and the remembered playback device name. Tokens live in their own key (spotify.js).

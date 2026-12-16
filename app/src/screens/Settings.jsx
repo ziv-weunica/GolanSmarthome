@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, MEMBERS, PHOTOS, PREFS, ROOMS } from '../data.js';
-import { Switch, Tabs, btnPrimary, mono } from '../ui.jsx';
+import { Switch, Tabs, btnPrimary, chip, mono } from '../ui.jsx';
 import { channelsOf, get, probe, statusUrl, validIp } from '../shelly.js';
 import { canLan } from '../kiosk.js';
 import Scan from './Scan.jsx';
 import Scenes from './Scenes.jsx';
+import TvAdmin from './TvAdmin.jsx';
 
 const inp = { flex: 1, minWidth: 0, height: 38, borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: '#2a2420', color: '#f4ede4', padding: '0 12px', font: 'inherit', fontSize: 15, direction: 'rtl' };
 const ltr = { ...inp, direction: 'ltr', fontFamily: mono, fontSize: 13 };
@@ -35,9 +36,18 @@ function General({ openSaver }) {
         </div>
         <div style={{ flex: 1, borderRadius: 22, background: '#1f1b18', padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>שומר מסך</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>תמונות משפחתיות כשהטאבלט במנוחה</span></div>
-            <button onClick={openSaver} style={btnPrimary}>הצג עכשיו</button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>שומר מסך</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>{s.prefs.saverAuto ? `נפתח לבד אחרי ${s.prefs.saverDelay || 2} דקות ללא מגע` : 'כבוי: לא נפתח לבד'}</span></div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Switch on={!!s.prefs.saverAuto} onClick={() => A.set({ prefs: { ...s.prefs, saverAuto: !s.prefs.saverAuto } })} />
+              <button onClick={openSaver} style={btnPrimary}>הצג עכשיו</button>
+            </div>
           </div>
+          {s.prefs.saverAuto && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 13, color: '#a89c8f', marginLeft: 4 }}>אחרי</span>
+              {[1, 2, 5, 10, 30].map((m) => { const on = (s.prefs.saverDelay || 2) === m; const c = chip(on); return (
+                <button key={m} onClick={() => A.set({ prefs: { ...s.prefs, saverDelay: m } })} style={{ height: 32, padding: '0 12px', borderRadius: 16, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 13, cursor: 'pointer' }}>{m} דק׳</button>); })}
+            </div>)}
           <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
             {PHOTOS.map((p) => { const on = s.saver.includes(p.id); return (
               <button key={p.id} onClick={() => A.set({ saver: on ? s.saver.filter((y) => y !== p.id) : [...s.saver, p.id] })} style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', padding: 0, border: `2px solid ${on ? AMBER : 'transparent'}`, opacity: on ? 1 : 0.45, cursor: 'pointer', background: '#2a2420', transition: 'all .2s' }}>
@@ -127,10 +137,14 @@ function Devices() {
   const row = (kind, key, d, extra, below) => (
     <div key={d.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 10, borderBottom: '1px solid rgba(255,240,225,.06)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input value={d.name} onChange={(e) => A.device(kind, d.id, { name: e.target.value })} style={inp} />
+        <input value={d.name} onChange={(e) => A.device(kind, d.id, { name: e.target.value })} style={{ ...inp, opacity: d.hidden ? 0.5 : 1 }} />
         {extra}
+        <button title={d.hidden ? 'מוסתר מהמסכים: לחצו להצגה' : 'מוצג במסכים: לחצו להסתרה'} onClick={() => A.device(kind, d.id, { hidden: !d.hidden })} style={{ ...ghost, width: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', color: d.hidden ? '#e5534b' : '#d9cfc4', borderColor: d.hidden ? 'rgba(229,83,75,.45)' : 'rgba(255,240,225,.12)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d={d.hidden ? 'M3 3l18 18 M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.2 M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1.1 M9.9 9.9a3 3 0 0 0 4.2 4.2' : 'M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'} /></svg>
+        </button>
         <button title="מחק" onClick={() => A.list(key, s[key].filter((y) => y.id !== d.id))} style={{ ...ghost, width: 38, color: '#e5534b', fontSize: 18 }}>×</button>
       </div>
+      {d.hidden && <span style={{ fontSize: 12, color: '#e5534b' }}>מוסתר מהמסכים (ההגדרות נשמרות)</span>}
       {below}
     </div>
   );
@@ -148,7 +162,6 @@ function Devices() {
       <List title="מצלמות" items={s.cams} onAdd={() => A.list('cams', [...s.cams, { id: Date.now(), name: 'מצלמה חדשה', src: `${import.meta.env.BASE_URL}assets/family-canal.jpeg`, size: 'auto 380%', pos: '100% 0%', snapshot: '', app: 'com.smartaddx.vicohome' }])}
         render={(d) => row('cam', 'cams', d, null, <>
           <input dir="ltr" title="כתובת תמונה" placeholder="http://…/snapshot.jpg" value={d.snapshot || ''} onChange={(e) => A.device('cam', d.id, { snapshot: e.target.value.trim() })} style={small} />
-          <input dir="ltr" placeholder="com.smartaddx.vicohome" value={d.app || ''} onChange={(e) => A.device('cam', d.id, { app: e.target.value.trim() })} style={small} />
         </>)} />
     </div>
   );
@@ -160,10 +173,10 @@ export default function Settings({ openSaver }) {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Tabs tabs={[['general', 'כללי'], ['scenes', 'תרחישים'], ['devices', 'ניהול התקנים']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
+        <Tabs tabs={[['general', 'כללי'], ['scenes', 'תרחישים'], ['devices', 'ניהול התקנים'], ['tv', 'ערוצים']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
         {tab === 'devices' && <button onClick={() => setScan(!scan)} style={btnPrimary}>{scan ? 'חזרה להתקנים' : 'סרוק רשת'}</button>}
       </div>
-      {tab === 'general' ? <General openSaver={openSaver} /> : tab === 'scenes' ? <Scenes /> : scan ? <Scan /> : <Devices />}
+      {tab === 'general' ? <General openSaver={openSaver} /> : tab === 'scenes' ? <Scenes /> : tab === 'tv' ? <TvAdmin /> : scan ? <Scan /> : <Devices />}
     </div>
   );
 }
