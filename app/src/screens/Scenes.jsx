@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, APPS, ROOMS, STATIONS } from '../data.js';
 import { Switch, btnPrimary } from '../ui.jsx';
 import { ARMED, LEVELS, POSITIONS, captureState, newScene, sceneSummary } from '../scenes.js';
+import { getPlaylists, isConnected } from '../spotify.js';
 
 // Settings → תרחישים: edit, add, delete and reorder scenes, and choose which appear on the home screen.
 const card = { borderRadius: 22, background: '#1f1b18', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 };
@@ -24,8 +25,19 @@ const Select = ({ value, onChange, options, style }) => (
   </select>
 );
 
+// Spotify playlists as scene media options (only when Spotify is connected).
+let spLists = null;
+function useSpotifyOptions(current) {
+  const [lists, setLists] = useState(spLists);
+  useEffect(() => { if (!spLists && isConnected()) getPlaylists().then((l) => { spLists = l; setLists(l); }); }, []);
+  const opts = (lists || []).map((p) => [`spotify:${p.uri}`, `ספוטיפיי · ${p.name}`]);
+  if (current?.startsWith('spotify:') && !opts.some(([v]) => v === current)) opts.push([current, 'ספוטיפיי · פלייליסט שמור']);
+  return opts;
+}
+
 function Editor({ sc, update }) {
   const { s, A } = useHome();
+  const spOpts = useSpotifyOptions(sc.media);
   const setLight = (id, v, kind) => {
     const lights = { ...sc.lights };
     if (v === 'keep') delete lights[id];
@@ -84,7 +96,7 @@ function Editor({ sc, update }) {
           <h4 style={{ ...h4, marginTop: 14 }}>אזעקה</h4>
           <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מצב אזעקה</span><Select value={sc.armed} onChange={(v) => update({ armed: v })} options={ARMED} /></div>
           <h4 style={{ ...h4, marginTop: 14 }}>מדיה</h4>
-          <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מה מתנגן</span><Select value={sc.media} onChange={(v) => update({ media: v })} options={MEDIA} style={{ width: 170 }} /></div>
+          <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מה מתנגן</span><Select value={sc.media} onChange={(v) => update({ media: v })} options={[...MEDIA, ...spOpts]} style={{ width: 170 }} /></div>
         </div>
       </div>
     </div>

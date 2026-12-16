@@ -49,3 +49,10 @@ test('sanitize drops junk and clamps values; migrate uses it', () => {
   assert.equal('scenes' in migrate({ scenes: 'bad' }), false);
   assert.equal(migrate({ scenes: [{ id: 'a' }] }).scenes.length, 1);
 });
+
+test('a Spotify playlist scene stops the radio and names the playlist', () => {
+  const a = sceneActions({ id: 'sp', lights: {}, shades: {}, armed: 'keep', media: 'spotify:spotify:playlist:37i9' }, { lights, shades });
+  assert.equal(a.spotify, 'spotify:playlist:37i9');
+  assert.deepEqual(a.set, { scene: 'sp', playing: false });
+  assert.equal(sanitizeScenes([{ id: 'x', media: 'spotify:spotify:playlist:1' }])[0].media, 'spotify:spotify:playlist:1');
+});

@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { outputLabel, pickOutput, readOutputs } from '../audio.js';
-import { isNative, openApp } from '../kiosk.js';
+import { isNative } from '../kiosk.js';
+import { SpotifyNowPlaying, SpotifyPanel, useSpotify } from './Spotify.jsx';
+import { control } from '../spotify.js';
+
+const pauseSpotify = () => control('pause');
 import { useHome } from '../store.jsx';
 import { APPS, CHANNELS, STATIONS, AMBER } from '../data.js';
 import { Range, Tabs, chip, mono, serif, sel } from '../ui.jsx';
@@ -53,9 +57,11 @@ export default function Media() {
   const info = npInfo(s.np);
   const isRadio = s.np.kind === 'radio';
   const out = useAudioOutput();
+  const sx = useSpotify(s.mediaTab === 'spotify');
   const sounding = isRadio && s.playing && radio === 'playing'; // the stream is really playing
   // Radio streams on the tablet's speaker (see store.jsx). TV and apps are not connected: local state only.
-  const play = (kind, id) => A.set({ np: { kind, id }, playing: true });
+  // One sound at a time: starting the radio pauses Spotify if it is playing (seen while its tab was open).
+  const play = (kind, id) => { if (kind === 'radio' && sx.player?.playing) pauseSpotify(); A.set({ np: { kind, id }, playing: true }); };
   const step = (d) => {
     const list = isRadio ? STATIONS : s.np.kind === 'tv' ? CHANNELS : APPS;
     const i = list.findIndex((x) => x.id === s.np.id);
@@ -67,6 +73,7 @@ export default function Media() {
   const item = (on) => { const c = sel(on); return { border: `1px solid ${c.border}`, background: c.bg, cursor: 'pointer' }; };
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 18 }}>
+      {s.mediaTab === 'spotify' ? <SpotifyNowPlaying sx={sx} /> : (
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
         <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
@@ -95,9 +102,10 @@ export default function Media() {
           </div>
         </div>
       </div>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
         <Tabs tabs={[['tv', 'טלוויזיה'], ['radio', 'רדיו'], ['spotify', 'ספוטיפיי']]} value={s.mediaTab} onChange={(v) => A.set({ mediaTab: v })} />
-        {s.mediaTab === 'spotify' ? <SpotifyTab /> : s.mediaTab === 'tv' ? (
+        {s.mediaTab === 'spotify' ? <SpotifyPanel sx={sx} /> : s.mediaTab === 'tv' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <span style={{ fontSize: 14, color: '#a89c8f', display: 'flex', alignItems: 'center', gap: 10 }}>ערוצים בשידור חי<span style={NC}>לא מחובר</span></span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
@@ -127,17 +135,3 @@ export default function Media() {
   );
 }
 
-const pill = { height: 40, padding: '0 18px', borderRadius: 20, fontSize: 15, display: 'inline-flex', alignItems: 'center' };
-// No server controls Spotify any more: the tab opens the Spotify app itself on the tablet (APK only); the Back button returns here.
-function SpotifyTab() {
-  const [err, setErr] = useState('');
-  const open = () => setErr(openApp('com.spotify.music') ? '' : 'ספוטיפיי לא מותקנת בטאבלט.');
-  return (
-    <div style={{ borderRadius: 18, border: '1px solid rgba(255,240,225,.12)', padding: '18px 20px', fontSize: 15, lineHeight: 1.6, color: '#d9cfc4', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-      {isNative() ? <>
-        <span>ספוטיפיי מתנגנת באפליקציה של ספוטיפיי בטאבלט. כפתור "חזרה" של אנדרואיד מחזיר לכאן.</span>
-        <button onClick={open} style={{ ...pill, border: 0, background: AMBER, color: '#14110f', fontWeight: 500, cursor: 'pointer' }}>פתח את ספוטיפיי</button>
-        {err && <span style={{ color: '#f3b1ab' }}>{err}</span>}
-      </> : <span>פתיחת ספוטיפיי זמינה רק באפליקציה בטאבלט.</span>}
-    </div>);
-}

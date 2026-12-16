@@ -5,7 +5,7 @@
 //     lights: { [lightId]: { on, level } },  // lights not listed are left as they are
 //     shades: { [shadeId]: pos },            // 0 closed … 100 open; not listed = left as is
 //     armed: 'keep' | 'arm' | 'disarm',
-//     media: 'keep' | 'stop' | 'radio:<stationId>' | 'app:<appId>' }
+//     media: 'keep' | 'stop' | 'radio:<stationId>' | 'app:<appId>' | 'spotify:<playlist uri>' }
 
 export const ARMED = [['keep', 'ללא שינוי'], ['arm', 'דריכה'], ['disarm', 'נטרול']];
 export const LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -54,6 +54,8 @@ export function sceneActions(scene, { lights, shades }) {
   if (kind === 'stop') out.set.playing = false;
   if (kind === 'radio' && id) Object.assign(out.set, { np: { kind: 'radio', id }, playing: true });
   if (kind === 'app' && id) Object.assign(out.set, { np: { kind: 'app', id }, mediaTab: 'tv', playing: true });
+  // Spotify plays on a Spotify Connect device (store.jsx calls the API); the radio stops.
+  if (kind === 'spotify' && id) { out.spotify = String(scene.media).slice('spotify:'.length); out.set.playing = false; }
   return out;
 }
 
@@ -79,7 +81,7 @@ export function sanitizeScenes(list) {
       id: x.id, name: typeof x.name === 'string' ? x.name : 'תרחיש', desc: typeof x.desc === 'string' ? x.desc : '',
       show: x.show !== false, lights, shades,
       armed: ['keep', 'arm', 'disarm'].includes(x.armed) ? x.armed : 'keep',
-      media: typeof x.media === 'string' && /^(keep|stop|radio:.+|app:.+)$/.test(x.media) ? x.media : 'keep',
+      media: typeof x.media === 'string' && /^(keep|stop|radio:.+|app:.+|spotify:.+)$/.test(x.media) ? x.media : 'keep',
     };
   });
 }

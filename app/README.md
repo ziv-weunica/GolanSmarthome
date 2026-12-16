@@ -37,8 +37,16 @@ The app talks straight to Shelly relays/dimmers/covers on the home network (10.1
 - TV channels and streaming apps are not connected to anything (local state only).
 
 ## Spotify
-Media → ספוטיפיי has a button that opens the Spotify app on the tablet (APK only); Android's Back button returns to the home app.
-Options for an in-app player (not implemented yet): `docs/spotify-player-options.md`.
+An in-app player (Spotify Web API + Spotify Connect): Media → ספוטיפיי shows the album art, track, progress, play/pause/next/previous, volume (when the device allows it), the account's playlists and a device picker. Sound comes from a Spotify Connect device, normally the Spotify app on the tablet (it can stay in the background); a speaker or TV works too.
+- Needs Spotify Premium (playback control) and a free app at developer.spotify.com/dashboard (Web API). In its settings:
+  - Redirect URIs: `golan-smarthome://spotify-callback` (APK) and, for the web version, `https://ziv-weunica.github.io/GolanSmarthome/`.
+  - User Management: add the Spotify accounts that will log in (development mode allows a short list).
+- Then in the app: Media → ספוטיפיי → paste the Client ID → התחבר. In the APK the login opens in the browser and returns via the `golan-smarthome://` link.
+- Login is Authorization Code + PKCE (no server, no client secret). Tokens are stored on the tablet (`localStorage`, key `golan-smart-home/spotify-tokens`) and refreshed automatically; "התנתק" removes them.
+- If no device shows up, open the Spotify app on the tablet once ("פתח את ספוטיפיי בטאבלט" in the device picker).
+- Scenes can start a playlist (Settings → תרחישים → מדיה → "ספוטיפיי · …"); scenes that stop the media or start the radio pause Spotify.
+- One sound at a time: playing Spotify stops the radio, and starting the radio pauses Spotify if it was playing.
+- Code: `app/src/spotify.js` (login + API), `app/src/screens/Spotify.jsx` (player). Other options considered: `docs/spotify-player-options.md`.
 
 ## Tablet kiosk mode
 - On automatically inside the Android APK; in a browser add `?kiosk` to the URL (e.g. `https://ziv-weunica.github.io/GolanSmarthome/?kiosk`).
@@ -49,10 +57,13 @@ Options for an in-app player (not implemented yet): `docs/spotify-player-options
 
 ## Android APK
 - Built by `.github/workflows/android.yml` on every push to `main` and every PR that touches `app/`, or manually (Actions → Build Android APK → Run workflow).
-- Download: open the workflow run → Artifacts → `golan-smart-home-apk` (a zip with `app-debug.apk`). Copy it to the tablet and install it (allow "install unknown apps" for the file manager/browser you use).
+- A **release** APK (not debug): minified and resource-shrunk with R8, signed, with a version per build (`1.0.<run number>`, versionCode = run number, so a newer APK installs over an older one).
+- Download: open the workflow run → Artifacts → `golan-smart-home-apk` (a zip with `golan-smart-home-1.0.N.apk`; the run's summary shows its size). Copy it to the tablet and install it (allow "install unknown apps" for the file manager/browser you use).
+- Signing key: two repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64` (the PKCS12 keystore, base64; key alias `golan`) and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of the keystore: an APK signed with another key can't update the installed app (uninstall first). Without the secrets the workflow signs with a one-off key and shows a warning.
+- Moving from the old debug APK (or from a one-off key) to a release APK signed with the permanent key: uninstall the old app once (Android refuses an update signed with a different key). Settings stored in the app (devices, scenes, PIN) are lost by the uninstall.
 - Capacitor is installed only in CI, so `package.json` and the web build/GitHub Pages are unchanged. The `android/` project is generated fresh on each build (it is git-ignored); native kiosk tweaks live in `native/android/` and are copied in by the workflow.
 - The APK reaches Shelly devices over plain `http://` on the local network (cleartext allowed, native HTTP so no CORS).
-- The workflow adds `<queries>` for VicoHome and Spotify to the Android manifest (Android 11+ hides other apps otherwise), and the native `MainActivity` exposes `window.GolanNative.openApp(package)` to open them.
+- The workflow adds `<queries>` for VicoHome and Spotify to the Android manifest (Android 11+ hides other apps otherwise), and the native `MainActivity` exposes `window.GolanNative.openApp(package)` to open them, plus `openUrl` (Spotify login in the browser) and `takeLink` (the `golan-smarthome://spotify-callback` link that brings it back; the workflow adds its intent-filter).
 
 ## Mac app (for testing before the tablet)
 - Built by `.github/workflows/mac.yml` (same triggers as the APK). Download: workflow run → Artifacts → `golan-smart-home-mac` (a zip with `Golan-Smart-Home.dmg`). One app for Apple Silicon and Intel Macs.

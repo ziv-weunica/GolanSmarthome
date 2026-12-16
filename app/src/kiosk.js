@@ -7,6 +7,10 @@ export const isNative = () => !!window.Capacitor?.isNativePlatform?.();
 export const canLan = () => isNative() || /Electron\//.test(navigator.userAgent || '');
 // Open another installed Android app by package name (APK only; see native/android/MainActivity.java).
 // Returns false when not in the APK or when the app is not installed.
+// Opens an https page in the system browser (APK only): the Spotify login.
+export const openUrl = (url) => { try { return !!window.GolanNative?.openUrl?.(url); } catch { return false; } };
+// A golan-smarthome:// link that started or resumed the APK (the Spotify login coming back), once.
+export const takeLink = () => { try { return window.GolanNative?.takeLink?.() || ''; } catch { return ''; } };
 export const openApp = (pkg) => { try { return !!window.GolanNative?.openApp?.(pkg); } catch { return false; } };
 // Kiosk = full-screen tablet mode: always in the APK, or in a browser with ?kiosk in the URL.
 export const isKiosk = () => isNative() || new URLSearchParams(window.location.search).has('kiosk');

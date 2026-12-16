@@ -37,10 +37,53 @@ jobs:
           # Android 11+ hides other apps unless listed: VicoHome (camera button) and Spotify (media tab).
           sed -i 's|<application|<queries><package android:name="com.smartaddx.vicohome"/><package android:name="com.spotify.music"/></queries>\n    <application|' "$M"
           grep -q 'com.smartaddx.vicohome' "$M" || { echo "queries patch failed"; exit 1; }
+          # Spotify login comes back as golan-smarthome://spotify-callback (Redirect URI in the Spotify app settings).
+          sed -i 's|</activity>|<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="golan-smarthome" android:host="spotify-callback"/></intent-filter>\n        </activity>|' "$M"
+          grep -q 'android:scheme="golan-smarthome"' "$M" || { echo "deep link patch failed"; exit 1; }
+      - name: Release build settings (shrink, version)
+        run: |
+          G=android/app/build.gradle
+          # R8: drop unused code and resources (smaller APK). Keep the JavaScript bridge, which R8 can't see being used.
+          sed -i 's|minifyEnabled false|minifyEnabled true\n            shrinkResources true|; s|proguard-android.txt|proguard-android-optimize.txt|' "$G"
+          printf '%s\n' '-keepattributes JavascriptInterface' '-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }' '-keep class com.golan.smarthome.MainActivity$NativeBridge { *; }' >> android/app/proguard-rules.pro
+          # Each build gets a higher versionCode, so a new APK installs over the old one.
+          sed -i "s|versionCode 1$|versionCode ${{ github.run_number }}|; s|versionName \"1.0\"|versionName \"1.0.${{ github.run_number }}\"|" "$G"
+          grep -q 'shrinkResources true' "$G" && grep -q "versionCode ${{ github.run_number }}" "$G" || { echo "build.gradle patch failed"; exit 1; }
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug --no-daemon
+      # Signing key: the permanent one from the repo secrets, so every new APK installs over the previous one.
+      # Without the secrets (e.g. not set up yet) a one-off key is made: that APK installs, but the next build
+      # can't update it (uninstall first).
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.jks"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          else
+            P=$(openssl rand -hex 16); echo "::add-mask::$P"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias golan -keyalg RSA -keysize 2048 -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=Golan Smart Home"
+            echo "KS_PASS=$P" >> "$GITHUB_ENV"
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD secrets: signed with a one-off key. The next build won't install over this one."
+          fi
+          echo "KS=$KS" >> "$GITHUB_ENV"
+      - name: Build release APK
         working-directory: app/android
+        run: >-
+          ./gradlew assembleRelease --no-daemon
+          -Pandroid.injected.signing.store.file="$KS" -Pandroid.injected.signing.store.password="$KS_PASS"
+          -Pandroid.injected.signing.key.alias=golan -Pandroid.injected.signing.key.password="$KS_PASS"
+      - name: Check signature and size
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | grep -i 'certificate SHA-256'
+          mkdir -p out && cp "$APK" "out/golan-smart-home-1.0.${{ github.run_number }}.apk"
+          echo "### APK: golan-smart-home-1.0.${{ github.run_number }}.apk — $(du -h "$APK" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
           name: golan-smart-home-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: app/out/*.apk

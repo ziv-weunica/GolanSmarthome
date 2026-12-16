@@ -70,6 +70,8 @@ export const DEFAULTS = {
   prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true },
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
+  // Spotify app's Client ID (not a secret) and the remembered playback device name. Tokens live in their own key (spotify.js).
+  spotify: { clientId: '', device: '' },
 };
 // Scenes are editable data (Settings → תרחישים); these are the starting six.
 DEFAULTS.scenes = defaultScenes(DEFAULTS.lights, DEFAULTS.shades);

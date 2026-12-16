@@ -3,8 +3,9 @@ import { DEFAULTS, STATIONS } from './data.js';
 import { migrate } from './migrate.js';
 import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
 import { revertPatch, rowPatch } from './poll.js';
-import { canLan } from './kiosk.js';
 import { sceneActions } from './scenes.js';
+import * as spotify from './spotify.js';
+import { canLan, isNative, takeLink } from './kiosk.js';
 
 const KEY = 'golan-smart-home/v1';
 const load = () => { try { return { ...DEFAULTS, ...migrate(JSON.parse(localStorage.getItem(KEY) || '{}')) }; } catch { return DEFAULTS; } };
@@ -137,6 +138,29 @@ export function HomeProvider({ children }) {
     return on === rows.length ? 'ok' : on ? 'partial' : 'offline';
   }, [state.lights, state.shades]); // eslint-disable-line
 
+  // Spotify login coming back: a golan-smarthome:// link (APK) or ?code=…&state=… on the page (web).
+  useEffect(() => {
+    const done = async (url) => {
+      const cb = spotify.parseCallback(url); if (!cb) return;
+      const msg = await spotify.finishLogin(cb);
+      const sp0 = stRef.current.spotify || {};
+      dispatch({ t: 'set', p: { screen: 'media', mediaTab: 'spotify', spotify: { ...sp0, msg, at: Date.now() } } });
+    };
+    if (isNative()) {
+      done(takeLink());
+      const onLink = (e) => done(takeLink() || e.detail); // takeLink also clears the native copy
+      window.addEventListener('golan-link', onLink);
+      return () => window.removeEventListener('golan-link', onLink);
+    }
+    if (spotify.parseCallback(window.location.href)) {
+      const href = window.location.href;
+      const u = new URL(href); ['code', 'state', 'error'].forEach((k) => u.searchParams.delete(k));
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+      done(href);
+    }
+    return undefined;
+  }, []);
+
   // Radio: live stream on the tablet's own speaker. One <audio> for the whole app.
   const [radio, setRadio] = useState('idle'); // idle | loading | playing | error
   const audioRef = useRef(null);
@@ -204,6 +228,11 @@ export function HomeProvider({ children }) {
         act.lights.forEach(([lid, p]) => A.setLight(lid, p));
         act.shades.forEach(([sid, pos]) => A.setShade(sid, pos));
         dispatch({ t: 'set', p: act.set });
+        // Spotify (fire and forget): a playlist plays on the remembered device; stop/radio pause Spotify.
+        if (spotify.isConnected()) {
+          if (act.spotify) spotify.play(act.spotify, s.spotify?.device);
+          else if (act.set.playing !== undefined) spotify.control('pause');
+        }
       },
     };
     return A;

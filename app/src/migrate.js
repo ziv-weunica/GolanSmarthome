@@ -20,5 +20,6 @@ export function migrate(saved) {
   if ('scenes' in s) { const sc = sanitizeScenes(s.scenes); if (sc) s.scenes = sc; else delete s.scenes; }
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
+  if ('spotify' in s && (!s.spotify || typeof s.spotify !== 'object')) delete s.spotify;
   return s;
 }

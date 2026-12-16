@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -29,12 +30,54 @@ public class MainActivity extends BridgeActivity {
         });
         // window.GolanNative.openApp(pkg) for the web app (e.g. the VicoHome camera app).
         bridge.getWebView().addJavascriptInterface(new NativeBridge(), "GolanNative");
+        keepLink(getIntent());
         hideSystemBars();
+    }
+
+    // golan-smarthome://spotify-callback?code=… : the Spotify login coming back from the browser.
+    // Kept until the web app takes it (cold start), and also announced to an already loaded page.
+    private volatile String pendingLink = null;
+
+    private boolean keepLink(Intent intent) {
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"golan-smarthome".equals(u.getScheme())) return false;
+        pendingLink = u.toString();
+        return true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (!keepLink(intent)) return;
+        String js = "window.dispatchEvent(new CustomEvent('golan-link',{detail:" + JSONObject.quote(pendingLink) + "}))";
+        bridge.getWebView().post(() -> bridge.getWebView().evaluateJavascript(js, null));
     }
 
     // Exposed to JavaScript. Only opens apps by package name; the package must also be listed in the
     // manifest's <queries> (added by the APK workflow), or Android 11+ hides it.
     public class NativeBridge {
+        // The Spotify login page, in the system browser (https only).
+        @JavascriptInterface
+        public boolean openUrl(String url) {
+            if (url == null || !url.startsWith("https://")) return false;
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        // The pending golan-smarthome:// link, once (then cleared).
+        @JavascriptInterface
+        public String takeLink() {
+            String l = pendingLink;
+            pendingLink = null;
+            return l == null ? "" : l;
+        }
+
         @JavascriptInterface
         public boolean openApp(String pkg) {
             if (pkg == null || pkg.isEmpty()) return false;
