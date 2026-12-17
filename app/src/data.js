@@ -75,6 +75,8 @@ export const DEFAULTS = {
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
   // Spotify app's Client ID (not a secret) and the remembered playback device name. Tokens live in their own key (spotify.js).
   spotify: { clientId: '', device: '' },
+  // Nuki lock (Settings → מנעול): which lock of the Nuki Web account. The API token has its own key (nuki.js).
+  nuki: { lockId: '', name: '' },
 };
 // Scenes are editable data (Settings → תרחישים); these are the starting six.
 DEFAULTS.scenes = defaultScenes(DEFAULTS.lights, DEFAULTS.shades);

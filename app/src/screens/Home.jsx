@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, PHOTOS, shown } from '../data.js';
 import { mono, serif } from '../ui.jsx';
 import { npInfo } from './Media.jsx';
 import { sceneSummary } from '../scenes.js';
+import { LockPanel, lockTile } from './Lock.jsx';
 
 export default function Home({ now }) {
-  const { s, A } = useHome();
+  const { s, A, lock, lockErr } = useHome();
+  const [lockOpen, setLockOpen] = useState(false);
   const h = now.getHours();
   const greeting = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -20,6 +22,8 @@ export default function Home({ now }) {
     { label: 'מצלמות', value: shown(s.cams).length + ' פעילות', note: s.armed ? 'מערכת דרוכה' : 'אין אירועים חריגים', nc: s.armed ? '#f08a83' : '#7fc49a', go: 'cams' },
     { label: s.playing ? 'מתנגן עכשיו' : 'מדיה', value: np.title, note: s.playing ? np.kind : 'מושהה', nc: s.playing ? '#f6c38a' : '#a89c8f', go: 'media' },
   ];
+  // Nuki lock configured (Settings → מנעול): its own tile, opening the lock panel.
+  if (s.nuki?.lockId) tiles.push({ ...lockTile(lock, lockErr), open: () => setLockOpen(true) });
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.45fr 1fr', gridTemplateRows: '1fr 150px', gap: 18 }}>
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420' }}>
@@ -44,15 +48,16 @@ export default function Home({ now }) {
             </button>); })}
         </div>}
       </div>
-      <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
+      <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: `repeat(${tiles.length},minmax(0,1fr))`, gap: 14 }}>
         {tiles.map((t) => (
-          <button key={t.label} className="hov" onClick={() => A.go(t.go)} style={{ border: 0, borderRadius: 20, background: '#1f1b18', padding: '18px 20px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}>
+          <button key={t.label} className="hov" onClick={() => (t.open ? t.open() : A.go(t.go))} style={{ border: 0, borderRadius: 20, background: '#1f1b18', padding: '18px 20px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}>
             <span style={{ fontSize: 14, color: '#a89c8f' }}>{t.label}</span>
-            <span style={{ fontFamily: serif, fontSize: 34, fontWeight: 500, lineHeight: 1 }}>{t.value}</span>
+            <span style={{ fontFamily: serif, fontSize: tiles.length > 4 ? 30 : 34, fontWeight: 500, lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.value}</span>
             <span style={{ fontSize: 13, color: t.nc }}>{t.note}</span>
           </button>
         ))}
       </div>
+      {lockOpen && <LockPanel onClose={() => setLockOpen(false)} />}
     </div>
   );
 }

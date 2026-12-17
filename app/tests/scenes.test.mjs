@@ -48,7 +48,7 @@ test('capture state survives a JSON round trip (string keys)', () => {
 test('sanitize drops junk and clamps values; migrate uses it', () => {
   assert.equal(sanitizeScenes('bad'), undefined);
   const [s] = sanitizeScenes([null, { id: 'a', lights: { 1: { on: 1, level: 500 }, 2: 'x' }, shades: { 1: -5, 2: 'nope' }, armed: 'bogus', media: 'radio:', show: false }]);
-  assert.deepEqual(s, { id: 'a', name: 'תרחיש', desc: '', show: false, lights: { 1: { on: true, level: 100 } }, shades: { 1: 0 }, armed: 'keep', media: 'keep' });
+  assert.deepEqual(s, { id: 'a', name: 'תרחיש', desc: '', show: false, lights: { 1: { on: true, level: 100 } }, shades: { 1: 0 }, armed: 'keep', lock: 'keep', media: 'keep' });
   assert.equal('scenes' in migrate({ scenes: 'bad' }), false);
   assert.equal(migrate({ scenes: [{ id: 'a' }] }).scenes.length, 1);
 });
@@ -64,4 +64,15 @@ test('old streaming-app scenes become TV scenes', () => {
   const [a, b] = sanitizeScenes([{ id: 'a', media: 'app:nf' }, { id: 'b', media: 'tv' }]);
   assert.equal(a.media, 'tv');
   assert.equal(b.media, 'tv');
+});
+
+test('a scene can lock the Nuki door (never open it)', () => {
+  const sc = Object.fromEntries(defaultScenes(lights, shades).map((x) => [x.id, x]));
+  assert.equal(sceneActions(sc.away, { lights, shades }).lock, true);
+  assert.equal(sceneActions(sc.night, { lights, shades }).lock, true);
+  assert.equal(sceneActions(sc.morning, { lights, shades }).lock, undefined);
+  const [a, b] = sanitizeScenes([{ id: 'a', lock: 'lock' }, { id: 'b', lock: 'unlock' }]);
+  assert.equal(a.lock, 'lock');
+  assert.equal(b.lock, 'keep');
+  assert.match(sceneSummary({ lights: {}, shades: {}, armed: 'keep', lock: 'lock', media: 'keep' }), /נעילת דלת/);
 });

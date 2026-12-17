@@ -27,5 +27,6 @@ export function migrate(saved) {
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
   if ('spotify' in s && (!s.spotify || typeof s.spotify !== 'object')) delete s.spotify;
+  if ('nuki' in s && (!s.nuki || typeof s.nuki !== 'object' || typeof s.nuki.lockId !== 'string')) delete s.nuki;
   return s;
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, ROOMS, STATIONS } from '../data.js';
 import { Switch, btnPrimary } from '../ui.jsx';
-import { ARMED, LEVELS, POSITIONS, captureState, newScene, sceneSummary } from '../scenes.js';
+import { ARMED, LOCK, LEVELS, POSITIONS, captureState, newScene, sceneSummary } from '../scenes.js';
 import { getPlaylists, isConnected } from '../spotify.js';
 
 // Settings → תרחישים: edit, add, delete and reorder scenes, and choose which appear on the home screen.
@@ -100,6 +100,7 @@ function Editor({ sc, update }) {
             </div>))}
           <h4 style={{ ...h4, marginTop: 14 }}>אזעקה</h4>
           <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מצב אזעקה</span><Select value={sc.armed} onChange={(v) => update({ armed: v })} options={ARMED} /></div>
+          {!!s.nuki?.lockId && <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מנעול דלת</span><Select value={sc.lock || 'keep'} onChange={(v) => update({ lock: v })} options={LOCK} /></div>}
           <h4 style={{ ...h4, marginTop: 14 }}>מדיה</h4>
           <div style={rowSt}><span style={{ flex: 1, fontSize: 15 }}>מה מתנגן</span><Select value={sc.media} onChange={(v) => update({ media: v })} options={[...mediaOptions(s.radioFavs), ...(sc.media.startsWith('radio:') && !mediaOptions(s.radioFavs).some(([v]) => v === sc.media) ? [[sc.media, 'רדיו · תחנה שמורה']] : []), ...spOpts]} style={{ width: 170 }} /></div>
         </div>

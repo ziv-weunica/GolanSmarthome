@@ -6,6 +6,7 @@ import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
 import { revertPatch, rowPatch } from './poll.js';
 import { sceneActions } from './scenes.js';
 import * as spotify from './spotify.js';
+import * as nuki from './nuki.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
 
 const KEY = 'golan-smart-home/v1';
@@ -196,6 +197,28 @@ export function HomeProvider({ children }) {
   }, [radioUrl]);
   useEffect(() => { if (audioRef.current) audioRef.current.volume = state.volume / 100; }, [state.volume]);
 
+  // Nuki lock (Nuki Web, cloud): state every 30 s (2 min while the screensaver is on), every 2 s for
+  // 20 s after a command so the change shows quickly. lock = the chosen lock's record, or null.
+  const [lock, setLock] = useState(null);
+  const [lockErr, setLockErr] = useState('');
+  const lockFast = useRef(0), lockTick = useRef(() => {});
+  const lockId = state.nuki?.lockId || '';
+  useEffect(() => {
+    if (!lockId) { setLock(null); setLockErr(''); return undefined; }
+    let stop = false, t = null;
+    const tick = async () => {
+      clearTimeout(t);
+      const r = await nuki.getLocks();
+      if (stop) return;
+      if (r.ok) { setLock(r.locks.find((x) => x.id === lockId) || null); setLockErr(r.locks.some((x) => x.id === lockId) ? '' : 'המנעול לא נמצא בחשבון'); }
+      else setLockErr(r.error);
+      t = setTimeout(tick, Date.now() < lockFast.current ? 2000 : idleRef.current ? 120000 : 30000);
+    };
+    lockTick.current = tick;
+    tick();
+    return () => { stop = true; clearTimeout(t); lockTick.current = () => {}; };
+  }, [lockId]);
+
   const api = useMemo(() => {
     const A = {
       go: (screen) => dispatch({ t: 'set', p: { screen } }),
@@ -222,6 +245,14 @@ export function HomeProvider({ children }) {
       setNet: (p) => dispatch({ t: 'net', p }),
       // Screensaver shown: poll slowly; closed: poll right away.
       setIdle(idle) { const was = idleRef.current; idleRef.current = !!idle; if (was && !idle) wakeRef.current(); },
+      // Nuki: 'lock' | 'unlock' | 'unlatch'. Resolves to { ok, error }. The PIN for opening is asked by the UI.
+      async lockAction(action) {
+        const id = stRef.current.nuki?.lockId; if (!id) return { ok: false, error: 'לא נבחר מנעול' };
+        const r = await nuki.lockAction(id, action);
+        if (r.ok) { lockFast.current = Date.now() + 20000; setTimeout(() => lockTick.current(), 1500); }
+        return r;
+      },
+      refreshLock() { lockTick.current(); },
       // Scenes (editable, see scenes.js): each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
         const s = stRef.current, sc = (s.scenes || []).find((x) => x.id === id); if (!sc) return;
@@ -234,6 +265,7 @@ export function HomeProvider({ children }) {
           if (ch) Object.assign(act.set, { np: { kind: 'tv', ...ch }, playing: true }); else delete act.set.screen;
         }
         dispatch({ t: 'set', p: act.set });
+        if (act.lock && s.nuki?.lockId) A.lockAction('lock');
         // Spotify (fire and forget): a playlist plays on the remembered device; stop/radio/TV pause Spotify.
         if (spotify.isConnected()) {
           if (act.spotify) spotify.play(act.spotify, s.spotify?.device);
@@ -244,5 +276,5 @@ export function HomeProvider({ children }) {
     return A;
   }, []); // eslint-disable-line
 
-  return <Ctx.Provider value={{ s: state, A: api, status, radio }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr }}>{children}</Ctx.Provider>;
 }

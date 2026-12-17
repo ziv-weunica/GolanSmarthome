@@ -5,17 +5,19 @@
 //     lights: { [lightId]: { on, level } },  // lights not listed are left as they are
 //     shades: { [shadeId]: pos },            // 0 closed … 100 open; not listed = left as is
 //     armed: 'keep' | 'arm' | 'disarm',
+//     lock: 'keep' | 'lock',                 // the Nuki door lock (opening is never done by a scene)
 //     media: 'keep' | 'stop' | 'radio:<stationId>' | 'tv' | 'spotify:<playlist uri>' }
 //     ('tv' = the channel playing now, or the first channel of the M3U list; old 'app:<id>' values become 'tv')
 
 export const ARMED = [['keep', 'ללא שינוי'], ['arm', 'דריכה'], ['disarm', 'נטרול']];
+export const LOCK = [['keep', 'ללא שינוי'], ['lock', 'נעילה']];
 export const LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 export const POSITIONS = [[0, 'סגור'], [25, '25%'], [50, '50%'], [75, '75%'], [100, 'פתוח']];
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(n)));
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
-export const newScene = (id) => ({ id, name: 'תרחיש חדש', desc: '', show: true, lights: {}, shades: {}, armed: 'keep', media: 'keep' });
+export const newScene = (id) => ({ id, name: 'תרחיש חדש', desc: '', show: true, lights: {}, shades: {}, armed: 'keep', lock: 'keep', media: 'keep' });
 
 // The six built-in scenes, written for the given lights/shades (same behaviour as the old hard-coded ones).
 export function defaultScenes(lights, shades) {
@@ -25,12 +27,12 @@ export function defaultScenes(lights, shades) {
   const off = { on: false, level: 50 };
   return [
     { id: 'morning', name: 'בוקר טוב', desc: 'תריסים נפתחים, מטבח מואר', lights: per((l) => (l.room === 'אוכל ומטבח' ? { on: true, level: 100 } : off)), shades: allShades(100), armed: 'disarm', media: 'keep' },
-    { id: 'away', name: 'יציאה מהבית', desc: 'הכל כבוי, אזעקה דרוכה', lights: per(() => off), shades: allShades(0), armed: 'arm', media: 'stop' },
+    { id: 'away', name: 'יציאה מהבית', desc: 'הכל כבוי, אזעקה דרוכה', lights: per(() => off), shades: allShades(0), armed: 'arm', lock: 'lock', media: 'stop' },
     { id: 'evening', name: 'ערב רגוע', desc: 'אור חם 40%, רדיו בסלון', lights: rooms(['סלון', 'מעבר ומרפסת'], 40), shades: { 1: 30 }, armed: 'keep', media: 'radio:glz' },
     { id: 'cinema', name: 'מצב קולנוע', desc: 'חושך, תריסים סגורים, טלוויזיה', lights: per((l) => (l.id === 3 ? { on: true, level: 15 } : off)), shades: { 1: 0 }, armed: 'keep', media: 'tv' },
     { id: 'dinner', name: 'ארוחת שישי', desc: 'סלון ומטבח 70%, מרפסת', lights: rooms(['סלון', 'אוכל ומטבח', 'מעבר ומרפסת'], 70), shades: {}, armed: 'keep', media: 'keep' },
-    { id: 'night', name: 'לילה טוב', desc: 'כיבוי כללי, שביל 30%', lights: per((l) => (l.id === 14 ? { on: true, level: 30 } : off)), shades: allShades(0), armed: 'arm', media: 'stop' },
-  ].map((sc) => ({ show: true, ...sc }));
+    { id: 'night', name: 'לילה טוב', desc: 'כיבוי כללי, שביל 30%', lights: per((l) => (l.id === 14 ? { on: true, level: 30 } : off)), shades: allShades(0), armed: 'arm', lock: 'lock', media: 'stop' },
+  ].map((sc) => ({ show: true, lock: 'keep', ...sc }));
 }
 
 // "צלם מצב נוכחי": every light and shade as it is right now.
@@ -52,6 +54,7 @@ export function sceneActions(scene, { lights, shades, stations = [] }) {
   };
   if (scene.armed === 'arm') out.set.armed = true;
   if (scene.armed === 'disarm') out.set.armed = false;
+  if (scene.lock === 'lock') out.lock = true;
   const [kind, id] = String(scene.media || 'keep').split(':');
   if (kind === 'stop') out.set.playing = false;
   if (kind === 'radio' && id) {
@@ -71,7 +74,8 @@ export function sceneSummary(scene) {
   const nl = Object.keys(scene.lights || {}).length, ns = Object.keys(scene.shades || {}).length;
   if (nl) parts.push(`${nl} אורות`);
   if (ns) parts.push(`${ns} תריסים`);
-  if (scene.armed !== 'keep') parts.push(scene.armed === 'arm' ? 'דריכה' : 'נטרול');
+  if (scene.armed && scene.armed !== 'keep') parts.push(scene.armed === 'arm' ? 'דריכה' : 'נטרול');
+  if (scene.lock === 'lock') parts.push('נעילת דלת');
   if (scene.media && scene.media !== 'keep') parts.push(scene.media === 'stop' ? 'עצירת מדיה' : 'מדיה');
   return parts.join(' · ') || 'לא משנה כלום';
 }
@@ -87,6 +91,7 @@ export function sanitizeScenes(list) {
       id: x.id, name: typeof x.name === 'string' ? x.name : 'תרחיש', desc: typeof x.desc === 'string' ? x.desc : '',
       show: x.show !== false, lights, shades,
       armed: ['keep', 'arm', 'disarm'].includes(x.armed) ? x.armed : 'keep',
+      lock: x.lock === 'lock' ? 'lock' : 'keep',
       media: typeof x.media !== 'string' ? 'keep' : /^app:/.test(x.media) ? 'tv' : /^(keep|stop|tv|radio:.+|spotify:.+)$/.test(x.media) ? x.media : 'keep',
     };
   });
