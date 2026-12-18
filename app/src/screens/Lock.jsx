@@ -7,16 +7,19 @@ import * as nuki from '../nuki.js';
 
 // Nuki door lock: home tile + panel (lock freely; opening asks for the Settings PIN), and Settings → מנעול.
 const KIND_COLOR = { locked: '#7fc49a', unlocked: '#f0a04b', moving: '#f6c38a', error: '#f08a83' };
-const LockIcon = ({ open, size = 22 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d={open ? 'M8 10.5V7.5a4 4 0 0 1 7.6-1.7' : 'M8 10.5V7.5a4 4 0 0 1 8 0v3'} />
+
+// Nuki's own symbols: a closed ring = locked, a ring open at the top = unlocked (pulses while moving).
+export const NukiRing = ({ kind, size = 32 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={KIND_COLOR[kind] || '#a89c8f'} strokeWidth="2.6" strokeLinecap="round" aria-label={kind === 'locked' ? 'נעול' : 'לא נעול'}
+    style={{ flex: 'none', animation: kind === 'moving' ? 'ringpulse 1s ease-in-out infinite alternate' : 'none' }}>
+    {kind === 'locked' ? <circle cx="12" cy="12" r="9" /> : <path d="M16.5 4.21A9 9 0 1 1 7.5 4.21" />}
   </svg>
 );
 
 export function lockTile(lock, lockErr) {
-  if (!lock) return { label: 'דלת כניסה', value: lockErr ? 'לא זמין' : '…', note: lockErr || 'מתחבר ל־Nuki', nc: lockErr ? '#f08a83' : '#a89c8f' };
+  if (!lock) return { label: 'דלת כניסה', value: lockErr ? 'לא זמין' : '…', note: lockErr || 'מתחבר ל־Nuki', nc: lockErr ? '#f08a83' : '#a89c8f', extra: <NukiRing kind="error" size={30} /> };
   const note = [lock.door, lock.batteryLow ? 'סוללה חלשה' : lock.battery != null ? `סוללה ${lock.battery}%` : ''].filter(Boolean).join(' · ');
-  return { label: 'דלת כניסה', value: lock.text, note: lockErr || note || 'Nuki', nc: lock.batteryLow || lockErr ? '#f08a83' : KIND_COLOR[lock.kind] };
+  return { label: 'דלת כניסה', value: lock.text, note: lockErr || note || 'Nuki', nc: lock.batteryLow || lockErr ? '#f08a83' : KIND_COLOR[lock.kind], extra: <NukiRing kind={lock.kind} size={30} /> };
 }
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', ''];
@@ -65,7 +68,7 @@ export function LockPanel({ onClose }) {
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(10,8,7,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 440, borderRadius: 26, background: '#1f1b18', padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ width: 52, height: 52, borderRadius: 16, background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', color: KIND_COLOR[kind] }}><LockIcon open={kind === 'unlocked'} size={28} /></span>
+          <span style={{ width: 60, height: 60, borderRadius: 18, background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><NukiRing kind={lock ? kind : 'error'} size={40} /></span>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 14, color: '#a89c8f' }}>{lock?.name || s.nuki?.name || 'דלת כניסה'}</span>
             <span style={{ fontFamily: serif, fontSize: 30, fontWeight: 500, color: KIND_COLOR[kind] }}>{lock ? lock.text : lockErr || 'מתחבר…'}</span>
@@ -114,7 +117,7 @@ export function NukiSettings() {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, alignContent: 'start' }}>
       <div style={card}>
-        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 10 }}><LockIcon /> מנעול Nuki</h3>
+        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 10 }}><NukiRing kind="locked" size={22} /> מנעול Nuki</h3>
         {s.nuki?.lockId ? (
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' }}>

@@ -1,4 +1,5 @@
 import { defaultScenes } from './scenes.js';
+import { DEFAULT_QUOTES } from './quotes.js';
 export const AMBER = '#f0a04b';
 // Devices marked hidden in Settings → ניהול התקנים stay configured (and still follow scenes) but aren't shown.
 export const shown = (list) => (list || []).filter((x) => !x.hidden);
@@ -70,7 +71,9 @@ export const DEFAULTS = {
   tvPrefs: { hidden: [], hiddenGroups: [] }, // channels / categories hidden from the Media screen
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
-  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2 },
+  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2, heroSlides: true, heroEvery: 1 },
+  // Lines under the home greeting (Settings → מסך הבית), each for chosen weekdays or every day.
+  quotes: DEFAULT_QUOTES,
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
   // Spotify app's Client ID (not a secret) and the remembered playback device name. Tokens live in their own key (spotify.js).

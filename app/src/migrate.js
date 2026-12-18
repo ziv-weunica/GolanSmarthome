@@ -1,5 +1,6 @@
 // Upgrades saved state (localStorage) from older versions. Pure: no React, no import.meta.
 // Drops the old server fields (ha, entity, liveCams); adds Shelly fields with defaults. Callers merge the result over DEFAULTS.
+import { sanitizeQuotes } from './quotes.js';
 import { sanitizeScenes } from './scenes.js';
 
 export const VICOHOME = 'com.smartaddx.vicohome';
@@ -27,6 +28,7 @@ export function migrate(saved) {
   if (s.admin && typeof s.admin !== 'object') delete s.admin;
   if (s.net && typeof s.net !== 'object') delete s.net;
   if ('spotify' in s && (!s.spotify || typeof s.spotify !== 'object')) delete s.spotify;
+  if ('quotes' in s) { const q = sanitizeQuotes(s.quotes); if (q) s.quotes = q; else delete s.quotes; }
   if ('nuki' in s && (!s.nuki || typeof s.nuki !== 'object' || typeof s.nuki.lockId !== 'string')) delete s.nuki;
   return s;
 }
