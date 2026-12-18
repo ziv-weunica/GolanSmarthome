@@ -1,0 +1,15 @@
+{
+  "name": "golan-smart-home",
+  "productName": "Golan Smart Home",
+  "version": "1.0.0",
+  "description": "Golan Smart Home tablet app for Mac (testing)",
+  "main": "main.js",
+  "private": true,
+  "build": {
+    "appId": "com.golan.smarthome",
+    "productName": "Golan Smart Home",
+    "files": ["main.js", "web/**"],
+    "directories": { "output": "release" },
+    "mac": { "target": "dir", "identity": null, "category": "public.app-category.lifestyle" }
+  }
+}
