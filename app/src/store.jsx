@@ -5,6 +5,7 @@ import { readChannels } from './tv.js';
 import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
 import { revertPatch, rowPatch } from './poll.js';
 import { sceneActions } from './scenes.js';
+import { dueRules } from './schedule.js';
 import * as spotify from './spotify.js';
 import * as nuki from './nuki.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
@@ -219,6 +220,20 @@ export function HomeProvider({ children }) {
     return () => { stop = true; clearTimeout(t); lockTick.current = () => {}; };
   }, [lockId]);
 
+  const apiRef = useRef(null); // the actions object below, for the schedule timer
+  // Schedules: every 20 s, runs the active rules whose minute came since the last check. Starts from "now"
+  // (nothing missed while the app was closed is run later); a gap of more than 10 min is not caught up.
+  useEffect(() => {
+    let last = new Date();
+    const t = setInterval(() => {
+      const now = new Date(), from = new Date(Math.max(last.getTime(), now.getTime() - 600000));
+      last = now;
+      const s = stRef.current;
+      for (const r of dueRules(s.schedules, from, now, s.city)) apiRef.current.runRule(r);
+    }, 20000);
+    return () => clearInterval(t);
+  }, []);
+
   const api = useMemo(() => {
     const A = {
       go: (screen) => dispatch({ t: 'set', p: { screen } }),
@@ -272,7 +287,22 @@ export function HomeProvider({ children }) {
           else if (act.set.playing !== undefined) spotify.control('pause');
         }
       },
+      // A schedule rule (schedule.js): a scene, or all shades open / closed. Remembers when it last ran.
+      runRule(r) {
+        const [kind, arg] = [r.action.split(':')[0], r.action.slice(r.action.indexOf(':') + 1)];
+        if (kind === 'shades') A.allShades(Number(arg));
+        else if (kind === 'scene') {
+          const s = stRef.current, sc = (s.scenes || []).find((x) => String(x.id) === arg);
+          if (!sc) return;
+          // A scheduled scene doesn't jump the screen to Media (someone may be using the tablet).
+          const screen = s.screen;
+          A.runScene(sc.id);
+          dispatch({ t: 'set', p: { screen } });
+        }
+        dispatch({ t: 'set', p: { schedRuns: { ...(stRef.current.schedRuns || {}), [r.id]: Date.now() } } });
+      },
     };
+    apiRef.current = A;
     return A;
   }, []); // eslint-disable-line
 

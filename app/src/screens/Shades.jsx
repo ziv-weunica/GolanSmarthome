@@ -3,15 +3,17 @@ import { useHome } from '../store.jsx';
 import { AMBER, shown } from '../data.js';
 import { Range, serif, NoneShown } from '../ui.jsx';
 import { validIp } from '../shelly.js';
+import { shadeScheduleText } from '../schedule.js';
 
 const sb = { flex: 1, height: 38, borderRadius: 12, border: '1px solid rgba(255,240,225,.14)', background: '#2a2420', fontSize: 14, cursor: 'pointer' };
 export default function Shades() {
   const { s, A } = useHome();
+  const auto = shadeScheduleText(s.schedules, s.scenes, new Date(), s.city);
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 44, padding: '0 18px', borderRadius: 22, background: '#1f1b18', fontSize: 14, color: '#d9cfc4' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>פתיחה אוטומטית 07:00 · סגירה בשקיעה 16:38
+        <div onClick={() => { A.set({ settingsTab: 'schedule' }); A.go('settings'); }} title="הגדרות ← תזמונים" style={{ display: 'flex', alignItems: 'center', gap: 10, height: 44, padding: '0 18px', borderRadius: 22, background: '#1f1b18', fontSize: 14, color: auto ? '#d9cfc4' : '#a89c8f', cursor: 'pointer' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>{auto ? `אוטומטי: ${auto}` : 'ללא תזמון אוטומטי'}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => A.allShades(100)} style={{ height: 44, padding: '0 20px', borderRadius: 22, border: 0, background: AMBER, color: '#14110f', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>פתח הכל</button>

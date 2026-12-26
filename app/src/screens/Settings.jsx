@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, MEMBERS, PHOTOS, PREFS, ROOMS } from '../data.js';
 import { Switch, Tabs, btnPrimary, chip, mono } from '../ui.jsx';
@@ -9,6 +9,7 @@ import Scenes from './Scenes.jsx';
 import TvAdmin from './TvAdmin.jsx';
 import { NukiSettings } from './Lock.jsx';
 import HomeAdmin from './HomeAdmin.jsx';
+import ScheduleAdmin from './ScheduleAdmin.jsx';
 
 const inp = { flex: 1, minWidth: 0, height: 38, borderRadius: 10, border: '1px solid rgba(255,240,225,.12)', background: '#2a2420', color: '#f4ede4', padding: '0 12px', font: 'inherit', fontSize: 15, direction: 'rtl' };
 const ltr = { ...inp, direction: 'ltr', fontFamily: mono, fontSize: 13 };
@@ -170,15 +171,18 @@ function Devices() {
 }
 
 export default function Settings({ openSaver }) {
-  const [tab, setTab] = useState('general');
+  const { s, A } = useHome();
+  // Another screen can open a given tab (the shades screen's schedule line opens תזמונים).
+  const [tab, setTab] = useState(s.settingsTab || 'general');
+  useEffect(() => { if (s.settingsTab) A.set({ settingsTab: '' }); }, []); // eslint-disable-line
   const [scan, setScan] = useState(false);
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Tabs tabs={[['general', 'כללי'], ['home', 'מסך הבית'], ['scenes', 'תרחישים'], ['devices', 'ניהול התקנים'], ['tv', 'ערוצים'], ['lock', 'מנעול']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
+        <Tabs tabs={[['general', 'כללי'], ['home', 'מסך הבית'], ['scenes', 'תרחישים'], ['schedule', 'תזמונים'], ['devices', 'ניהול התקנים'], ['tv', 'ערוצים'], ['lock', 'מנעול']]} value={tab} onChange={(v) => { setTab(v); setScan(false); }} />
         {tab === 'devices' && <button onClick={() => setScan(!scan)} style={btnPrimary}>{scan ? 'חזרה להתקנים' : 'סרוק רשת'}</button>}
       </div>
-      {tab === 'general' ? <General openSaver={openSaver} /> : tab === 'home' ? <HomeAdmin /> : tab === 'scenes' ? <Scenes /> : tab === 'tv' ? <TvAdmin /> : tab === 'lock' ? <NukiSettings /> : scan ? <Scan /> : <Devices />}
+      {tab === 'general' ? <General openSaver={openSaver} /> : tab === 'home' ? <HomeAdmin /> : tab === 'scenes' ? <Scenes /> : tab === 'schedule' ? <ScheduleAdmin /> : tab === 'tv' ? <TvAdmin /> : tab === 'lock' ? <NukiSettings /> : scan ? <Scan /> : <Devices />}
     </div>
   );
 }

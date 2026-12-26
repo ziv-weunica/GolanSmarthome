@@ -6,6 +6,7 @@ import { Equalizer, npInfo } from './Media.jsx';
 import { pickQuote } from '../quotes.js';
 import * as sp from '../spotify.js';
 import { sceneSummary } from '../scenes.js';
+import { shadeScheduleText } from '../schedule.js';
 import { LockPanel, lockTile } from './Lock.jsx';
 
 const MINI_EQ = [{ h: 0.6, dur: 1.3, delay: -0.4 }, { h: 1, dur: 1.7, delay: -1.1 }, { h: 0.75, dur: 1.45, delay: -0.7 }, { h: 0.9, dur: 2, delay: -0.2 }, { h: 0.55, dur: 1.6, delay: -0.9 }];
@@ -57,7 +58,7 @@ export default function Home({ now }) {
   const scenes = (s.scenes || []).filter((x) => x.show);
   const tiles = [
     { label: 'תאורה', value: shown(s.lights).filter((l) => l.on).length + ' דולקים', note: 'מתוך ' + shown(s.lights).length + ' גופי תאורה', nc: '#a89c8f', go: 'lights' },
-    { label: 'תריסים', value: shown(s.shades).filter((x) => x.pos > 0).length + ' פתוחים', note: 'סגירה אוטומטית בשקיעה', nc: '#a89c8f', go: 'shades' },
+    { label: 'תריסים', value: shown(s.shades).filter((x) => x.pos > 0).length + ' פתוחים', note: shadeScheduleText(s.schedules, s.scenes, now, s.city, 1) || 'ללא תזמון אוטומטי', nc: '#a89c8f', go: 'shades' },
     { label: 'מצלמות', value: shown(s.cams).length + ' פעילות', note: s.armed ? 'מערכת דרוכה' : 'אין אירועים חריגים', nc: s.armed ? '#f08a83' : '#7fc49a', go: 'cams' },
     spNow
       ? { label: <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: SPOTIFY_GREEN }}><SpotifyMark />מתנגן בספוטיפיי</span>, key: 'media', small: true, value: spNow.title, note: spNow.artist, nc: '#d9cfc4', go: 'media', extra: <Equalizer active height={26} bars={MINI_EQ} gap={3} width={34} /> }
