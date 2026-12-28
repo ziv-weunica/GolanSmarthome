@@ -1,6 +1,7 @@
 // Upgrades saved state (localStorage) from older versions. Pure: no React, no import.meta.
 // Drops the old server fields (ha, entity, liveCams); adds Shelly fields with defaults. Callers merge the result over DEFAULTS.
 import { sanitizeQuotes } from './quotes.js';
+import { normMac } from './shelly.js';
 import { sanitizeScenes } from './scenes.js';
 import { CITIES, sanitizeSchedules } from './schedule.js';
 
@@ -8,7 +9,7 @@ export const VICOHOME = 'com.smartaddx.vicohome';
 
 const rows = (list, fix) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object').map(fix) : undefined);
 const strip = ({ entity, ...rest }) => rest; // eslint-disable-line no-unused-vars
-const net = (d) => ({ ...strip(d), ip: typeof d.ip === 'string' ? d.ip.trim() : '', ch: Number.isInteger(d.ch) && d.ch >= 0 ? d.ch : 0, online: false });
+const net = (d) => ({ ...strip(d), ip: typeof d.ip === 'string' ? d.ip.trim() : '', mac: normMac(d.mac), ch: Number.isInteger(d.ch) && d.ch >= 0 ? d.ch : 0, online: false });
 
 export function migrate(saved) {
   if (!saved || typeof saved !== 'object') return {};

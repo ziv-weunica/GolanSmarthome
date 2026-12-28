@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER, MEMBERS, PHOTOS, PREFS, ROOMS } from '../data.js';
 import { Switch, Tabs, btnPrimary, chip, mono } from '../ui.jsx';
-import { channelsOf, get, probe, statusUrl, validIp } from '../shelly.js';
+import { channelsOf, get, normMac, probe, statusUrl, validIp } from '../shelly.js';
 import { canLan } from '../kiosk.js';
 import Scan from './Scan.jsx';
 import Scenes from './Scenes.jsx';
@@ -113,17 +113,23 @@ function NetLine({ kind, d }) {
       if (kind === 'light') {
         // Learn whether this channel is a dimmer or a plain relay, then blink it once.
         const info = await probe(d.ip, 2500);
+        if (info && normMac(info.mac) && !d.mac) A.device('light', d.id, { mac: normMac(info.mac) });
         const chans = info ? channelsOf(info, await get(statusUrl(d.ip, info.gen))) : [];
         const c = chans.find((x) => x.ch === d.ch && x.kind !== 'cover');
         if (c && c.kind !== d.kind) A.device('light', d.id, { kind: c.kind });
         const was = d.on;
         A.setLight(d.id, { on: !was }); await sleep(1000); A.setLight(d.id, { on: was });
       } else {
-        await probe(d.ip, 2500); // shade: only check that it answers; the poll updates its dot
+        const info = await probe(d.ip, 2500); // shade: only check that it answers; the poll updates its dot
+        if (info && normMac(info.mac) && !d.mac) A.device('shade', d.id, { mac: normMac(info.mac) });
       }
     } finally { setBusy(false); }
   };
+  const [macText, setMacText] = useState(d.mac || '');
+  useEffect(() => setMacText(d.mac || ''), [d.mac]);
+  const macBad = macText.trim() !== '' && !normMac(macText);
   return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <input dir="ltr" placeholder="10.100.102.40" value={d.ip || ''} onChange={(e) => A.device(kind, d.id, { ip: e.target.value.trim(), online: false })} style={{ ...ltr, height: 30, fontSize: 12 }} />
       <select title="ערוץ" value={d.ch || 0} onChange={(e) => A.device(kind, d.id, { ch: +e.target.value, online: false })} style={{ ...ltr, flex: 'none', width: 52, height: 30, fontSize: 12, padding: '0 6px' }}>
@@ -131,6 +137,15 @@ function NetLine({ kind, d }) {
       </select>
       <span title={label} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#a89c8f', width: 86 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: col, flex: 'none' }} />{label}</span>
       {lan && <button onClick={test} disabled={busy || !validIp(d.ip)} style={{ ...ghost, height: 30, padding: '0 10px', fontSize: 12, color: validIp(d.ip) ? '#d9cfc4' : '#6b625a' }}>{busy ? '…' : 'בדוק'}</button>}
+    </div>
+    {/* Device ID (MAC, "מזהה התקן" in the Shelly app): learned automatically; with it the device is found again after its IP changes. */}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <span style={{ flex: 'none', fontSize: 12, color: '#a89c8f' }}>מזהה התקן</span>
+      <input dir="ltr" placeholder="b81f3f5ec5e4" value={macText} maxLength={17}
+        onChange={(e) => { const v = e.target.value; setMacText(v); if (!v.trim() || normMac(v)) A.device(kind, d.id, { mac: normMac(v) }); }}
+        style={{ ...ltr, height: 30, fontSize: 12, borderColor: macBad ? '#e5534b' : 'rgba(255,240,225,.12)' }} />
+      <span style={{ flex: 'none', fontSize: 12, color: d.mac ? '#7fc49a' : '#8d8177', width: 86 }}>{d.mac ? 'יימצא אוטומטית' : macBad ? '12 תווים' : 'יילמד בחיבור'}</span>
+    </div>
     </div>
   );
 }

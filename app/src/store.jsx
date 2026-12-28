@@ -2,8 +2,8 @@ import React, { createContext, useContext, useEffect, useMemo, useReducer, useRe
 import { DEFAULTS, STATIONS } from './data.js';
 import { migrate } from './migrate.js';
 import { readChannels } from './tv.js';
-import { cmdUrl, get, probe, statusUrl, validIp } from './shelly.js';
-import { revertPatch, rowPatch } from './poll.js';
+import { cmdUrl, get, normMac, probe, scan, statusMac, statusUrl, validIp } from './shelly.js';
+import { relocate, revertPatch, rowPatch } from './poll.js';
 import { sceneActions } from './scenes.js';
 import { dueRules } from './schedule.js';
 import * as spotify from './spotify.js';
@@ -19,6 +19,8 @@ const POLL_MS = 3000, IDLE_POLL_MS = 15000; // idle = screensaver shown or app i
 // After a command, polling doesn't overwrite that row for a moment (a status reply already on its way
 // would flip the switch back). Shades move for many seconds, so they are held longer.
 const HOLD_LIGHT_MS = 1500, HOLD_SHADE_MS = 30000, SEND_DEBOUNCE_MS = 150;
+// A device with a known MAC that stops answering (2 polls in a row) starts a network search for it, at most once a minute.
+const SEARCH_GAP_MS = 60000, MISSES_BEFORE_SEARCH = 2;
 
 const upd = (arr, id, patch) => arr.map((x) => (x.id === id ? { ...x, ...patch } : x));
 // Applies {id: patch} to rows; returns the same array when nothing changed (no re-render, no save).
@@ -56,6 +58,26 @@ export function HomeProvider({ children }) {
   const holdRef = useRef({}); // 'l:<id>' | 's:<id>' -> time until polling may overwrite the row again
   const idleRef = useRef(false);
   const wakeRef = useRef(() => {});
+  // Finding devices again after the router gave them new IPs (power cut): scan the network for the
+  // MACs of the rows and move each row to the IP its device answers at now.
+  const searchRef = useRef({ busy: false, last: 0 });
+  const missRef = useRef({}); // row key -> polls in a row without an answer from its device
+  const macAtRef = useRef({}); // ip -> MAC of the device that last answered there
+  const search = async () => {
+    const sr = searchRef.current;
+    if (!lan || sr.busy || Date.now() - sr.last < SEARCH_GAP_MS) return;
+    sr.busy = true;
+    try {
+      const found = {};
+      await scan(stRef.current.net?.prefix ?? '10.100.102', (ip, info) => { const m = normMac(info.mac); if (m) found[m] = ip; }, { concurrency: 24, timeoutMs: 1200 });
+      const s = stRef.current, p = relocate(s.lights, s.shades, found);
+      if (Object.keys(p.lights).length || Object.keys(p.shades).length) {
+        Object.values(found).forEach((ip) => delete genRef.current[ip]);
+        dispatch({ t: 'poll', p });
+        wakeRef.current();
+      }
+    } finally { sr.busy = false; sr.last = Date.now(); }
+  };
   const genOf = async (ip) => {
     if (genRef.current[ip]) return genRef.current[ip];
     const info = await probe(ip, 2500);
@@ -90,9 +112,24 @@ export function HomeProvider({ children }) {
       const json = gen ? await get(statusUrl(ip, gen)) : null;
       if (!json) delete genRef.current[ip];
       if (!alive) return;
-      const now = Date.now(), p = { lights: {}, shades: {} };
-      for (const { key, hold, row } of rows) p[key][row.id] = rowPatch(row, key === 'shades', json, gen, (holdRef.current[hold] || 0) > now);
+      const now = Date.now(), p = { lights: {}, shades: {} }, mac = statusMac(json);
+      if (mac) macAtRef.current[ip] = mac;
+      let lost = false;
+      for (const { key, hold, row } of rows) {
+        // Another device answers at this IP (the router moved them around): the row's device is lost, not online.
+        const other = json && mac && row.mac && row.mac !== mac;
+        if (!json || other) {
+          p[key][row.id] = { online: false };
+          missRef.current[hold] = (missRef.current[hold] || 0) + 1;
+          if (row.mac && missRef.current[hold] >= MISSES_BEFORE_SEARCH) lost = true;
+          continue;
+        }
+        missRef.current[hold] = 0;
+        // Learn the device's MAC the first time it answers, so it can be found again if its IP changes.
+        p[key][row.id] = { ...rowPatch(row, key === 'shades', json, gen, (holdRef.current[hold] || 0) > now), ...(mac && !row.mac ? { mac } : {}) };
+      }
       dispatch({ t: 'poll', p });
+      if (lost) search();
     };
     const loop = async () => {
       timer = null; wakeRef.current = () => {};
@@ -122,6 +159,9 @@ export function HomeProvider({ children }) {
       const row = s[key].find((x) => x.id === id);
       const prev = prevRef.current[k]; delete prevRef.current[k];
       if (!row || !validIp(row.ip)) { delete holdRef.current[k]; return; }
+      // Its IP now belongs to another device: send nothing (it would switch the wrong one), look for it instead.
+      const there = macAtRef.current[row.ip];
+      if (row.mac && there && there !== row.mac) { delete holdRef.current[k]; dispatch({ t: 'poll', p: { [key]: { [id]: revertPatch(prev) } } }); search(); return; }
       const kind = cover ? 'cover' : row.kind === 'switch' ? 'switch' : 'light';
       const gen = await genOf(row.ip);
       const r = gen ? await get(cmdUrl({ ip: row.ip, ch: row.ch, gen }, kind, cover ? { pos: row.pos } : { on: row.on, level: row.level })) : null;

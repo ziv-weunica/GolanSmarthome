@@ -9,6 +9,12 @@ export const validIp = (ip) => typeof ip === 'string' && ip.split('.').length ==
 const pct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 const chOf = (ch) => Math.max(0, Math.floor(Number(ch) || 0));
 
+// Device ID = its MAC (the "מזהה התקן" in the Shelly app): 12 hex digits, lowercase; '' if not one.
+// It never changes, unlike the IP the router hands out after a power cut.
+export const normMac = (x) => { const h = String(x || '').toLowerCase().replace(/[^0-9a-f]/g, ''); return h.length === 12 ? h : ''; };
+// The MAC inside a status reply (Gen2+: sys.mac, Gen1: mac), to check that the device at an IP is still the same one.
+export const statusMac = (json) => normMac(json?.sys?.mac || json?.mac);
+
 export function parseInfo(json) {
   if (!json || typeof json !== 'object') return null;
   if (Number(json.gen) >= 2) return { gen: Number(json.gen), model: json.model || '', name: json.name || '', mac: json.mac || '' };

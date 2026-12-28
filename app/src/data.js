@@ -57,9 +57,9 @@ export const DEFAULTS = {
     [9, 'חדרי שינה', 'חדר שינה נועם', false, 30], [10, 'חדרי שינה', 'חדר שינה עידו', false, 30],
     [11, 'חדרי שינה', 'חדר שינה אורי', false, 30], [12, 'חדרי שינה', 'חדר שינה הורים', false, 30],
     [13, 'שירותים ושירות', 'שירותים הורים', false, 60], [14, 'מעבר ומרפסת', 'מזדרון', true, 40], [15, 'מעבר ומרפסת', 'מרפסת', true, 55],
-  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', ch: 0, kind: 'light', online: false, hidden: true })),
+  ].map(([id, room, name, on, level]) => ({ id, room, name, on, level, ip: '', mac: '', ch: 0, kind: 'light', online: false, hidden: true })),
   shades: [[1, 'מרפסת', 30], [2, 'חדר עידו', 50], [3, 'חדר אורי', 0], [4, 'חדר הורים', 0]]
-    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', ch: 0, online: false, hidden: true })),
+    .map(([id, name, pos]) => ({ id, room: 'תריס חשמלי', name, pos, ip: '', mac: '', ch: 0, online: false, hidden: true })),
   cams: [
     // `src`: the picture shown while there is no live snapshot (photos of the real spots).
     { id: 1, name: 'דלת כניסה', src: `${import.meta.env.BASE_URL}assets/cam-entrance.jpg`, size: 'cover', pos: '50% 50%', snapshot: '', app: 'com.smartaddx.vicohome', hidden: true },

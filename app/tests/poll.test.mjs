@@ -29,3 +29,23 @@ test('revertPatch restores pre-command values', () => {
   assert.deepEqual(revertPatch({ pos: 70 }), { pos: 70, online: false });
   assert.deepEqual(revertPatch(undefined), { online: false });
 });
+
+import { relocate } from '../src/poll.js';
+import { normMac, statusMac } from '../src/shelly.js';
+
+test('device IDs: MAC normalised from the Shelly app / API forms', () => {
+  assert.equal(normMac('B81F3F5EC5E4'), 'b81f3f5ec5e4');
+  assert.equal(normMac('d8:85:ac:e3:52:f4'), 'd885ace352f4');
+  assert.equal(normMac('10.100.102.37'), '');
+  assert.equal(normMac(undefined), '');
+  assert.equal(statusMac({ sys: { mac: 'D885ACE352F4' }, 'cover:0': {} }), 'd885ace352f4'); // Gen2+
+  assert.equal(statusMac({ mac: 'B81F3F5EC5E4', relays: [] }), 'b81f3f5ec5e4'); // Gen1
+  assert.equal(statusMac(null), '');
+});
+
+test('relocate moves rows to the IP their MAC was found at', () => {
+  const lights = [{ id: 1, ip: '10.100.102.37', mac: 'b81f3f5ec5e4' }, { id: 2, ip: '10.100.102.9', mac: '' }, { id: 3, ip: '10.100.102.12', mac: 'aaaaaaaaaaaa' }];
+  const shades = [{ id: 1, ip: '10.100.102.47', mac: 'd885ace352f4' }];
+  const found = { b81f3f5ec5e4: '10.100.102.52', d885ace352f4: '10.100.102.47', aaaaaaaaaaaa: undefined };
+  assert.deepEqual(relocate(lights, shades, found), { lights: { 1: { ip: '10.100.102.52', online: false } }, shades: {} });
+});

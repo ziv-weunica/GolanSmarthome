@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useHome } from '../store.jsx';
 import { AMBER } from '../data.js';
 import { btnPrimary, mono } from '../ui.jsx';
-import { channelsOf, get, scan, statusUrl, validIp } from '../shelly.js';
+import { channelsOf, get, normMac, scan, statusUrl, validIp } from '../shelly.js';
 import { canLan } from '../kiosk.js';
 
 const KIND = { light: 'דימר', switch: 'ממסר', cover: 'תריס' };
@@ -34,10 +34,11 @@ export default function Scan() {
     }, { onProgress: (n) => { if (!signal.aborted) setDone(n); }, signal });
     if (!signal.aborted) setRunning(false);
   };
-  const exists = (ip, ch) => [...s.lights, ...s.shades].some((x) => x.ip === ip && (x.ch || 0) === ch);
+  // Same device: by MAC when both are known (the IP may have changed), else by IP.
+  const exists = (f, ch) => { const m = normMac(f.info.mac); return [...s.lights, ...s.shades].some((x) => (x.mac && m ? x.mac === m : x.ip === f.ip) && (x.ch || 0) === ch); };
   const label = (f, ch) => (f.info.name || f.info.model || 'Shelly') + (f.channels.length > 1 ? ` ${ch + 1}` : '');
-  const addLight = (f, c) => A.list('lights', [...s.lights, { id: Date.now(), room: 'סלון', name: label(f, c.ch), on: false, level: 50, ip: f.ip, ch: c.ch, kind: c.kind === 'light' ? 'light' : 'switch', online: false }]);
-  const addShade = (f, c) => A.list('shades', [...s.shades, { id: Date.now(), room: 'תריס חשמלי', name: label(f, c.ch), pos: 0, ip: f.ip, ch: c.ch, online: false }]);
+  const addLight = (f, c) => A.list('lights', [...s.lights, { id: Date.now(), room: 'סלון', name: label(f, c.ch), on: false, level: 50, ip: f.ip, mac: normMac(f.info.mac), ch: c.ch, kind: c.kind === 'light' ? 'light' : 'switch', online: false }]);
+  const addShade = (f, c) => A.list('shades', [...s.shades, { id: Date.now(), room: 'תריס חשמלי', name: label(f, c.ch), pos: 0, ip: f.ip, mac: normMac(f.info.mac), ch: c.ch, online: false }]);
 
   return (
     <div style={{ flex: 1, minHeight: 0, borderRadius: 22, background: '#1f1b18', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -63,7 +64,7 @@ export default function Scan() {
             {f.channels.map((c) => (
               <div key={c.kind + c.ch} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ fontSize: 14, width: 120 }}>ערוץ {c.ch} · {KIND[c.kind]}</span>
-                {exists(f.ip, c.ch) ? <span style={{ fontSize: 13, color: '#7fc49a' }}>כבר קיים</span>
+                {exists(f, c.ch) ? <span style={{ fontSize: 13, color: '#7fc49a' }}>כבר קיים</span>
                   : c.kind === 'cover' ? <button onClick={() => addShade(f, c)} style={small}>הוסף כתריס</button>
                   : <button onClick={() => addLight(f, c)} style={small}>הוסף כתאורה</button>}
               </div>))}
