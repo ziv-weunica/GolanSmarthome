@@ -39,7 +39,7 @@ export default function ScheduleAdmin() {
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 18, minHeight: 0 }}>
       <div style={{ ...card, alignSelf: 'start' }}>
         <h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>זריחה ושקיעה</h3>
-        <span style={{ fontSize: 13, color: '#a89c8f', lineHeight: 1.6 }}>השעות מחושבות לפי העיר. בחרו את העיר הקרובה לבית.</span>
+        <span style={{ fontSize: 13, color: '#a89c8f', lineHeight: 1.6 }}>השעות ומזג האוויר הם לפי העיר. בחרו את העיר הקרובה לבית.</span>
         <Select value={s.city || CITIES[0][0]} onChange={(v) => A.set({ city: v })} options={CITIES.map(([id, name]) => [id, name])} style={{ background: '#2a2420', height: 40, fontSize: 15 }} />
         {sun && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {[['זריחה היום', sun.sunrise], ['שקיעה היום', sun.sunset]].map(([label, t]) => (

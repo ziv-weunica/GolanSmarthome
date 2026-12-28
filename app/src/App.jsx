@@ -10,8 +10,21 @@ import Shades from './screens/Shades.jsx';
 import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
 import PinGate from './screens/PinGate.jsx';
+import { weatherText } from './weather.js';
 
 const KIOSK = isKiosk();
+const CLOUD = 'M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z';
+const UP_CLOUD = 'M7 14h10a3.5 3.5 0 0 0 .4-7 6 6 0 0 0-11.3 1.2A3 3 0 0 0 7 14z';
+const WEATHER_ICONS = {
+  clear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  night: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+  partly: 'M8 4V2.5 M3.8 5.8 2.7 4.7 M2.5 10H1 M12.2 5.8l1.1-1.1 M5 11.5A3.5 3.5 0 0 1 11 7.3 M8 20h9.5a3.5 3.5 0 0 0 .4-7 5.5 5.5 0 0 0-10.4 1.2A3 3 0 0 0 8 20z',
+  cloud: CLOUD,
+  fog: `${UP_CLOUD} M5 18h14 M8 21h8`,
+  rain: `${UP_CLOUD} M8 17l-1 3 M12 17l-1 3 M16 17l-1 3`,
+  snow: `${UP_CLOUD} M8 18h.01 M12 20h.01 M16 18h.01`,
+  storm: `${UP_CLOUD} M13 15l-3 4h4l-3 4`,
+};
 // Sidebar connection dot: Shelly devices on the LAN ('web' = browser build, no LAN access; 'none' = nothing set up).
 const CONN = { web: ['מקומי', '#8d8177'], none: ['מקומי', '#8d8177'], ok: ['מחובר', '#7fc49a'], partial: ['חלקי', '#f0a04b'], offline: ['מנותק', '#e5534b'] };
 
@@ -20,7 +33,7 @@ const LockedSettings = (props) => <PinGate><Settings {...props} /></PinGate>;
 const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: LockedSettings };
 
 function Saver({ now, onClose }) {
-  const { s } = useHome();
+  const { s, weather } = useHome();
   const sel = PHOTOS.filter((p) => s.saver.includes(p.id));
   const list = sel.length ? sel : [PHOTOS[0]];
   const [i, setI] = useState(0);
@@ -34,7 +47,7 @@ function Saver({ now, onClose }) {
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.25) 0%,transparent 30%,transparent 55%,rgba(0,0,0,.75) 100%)' }} />
       <div style={{ position: 'absolute', top: 32, right: 40, display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontFamily: serif, fontSize: 28, fontWeight: 500, direction: 'ltr', textAlign: 'right' }}>Golan</span><span style={{ fontSize: 11, letterSpacing: '.3em', color: '#e9dfd3', direction: 'ltr', textAlign: 'right' }}>SMART HOME</span></div>
       <div style={{ position: 'absolute', bottom: 40, right: 40, left: 40, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontFamily: mono, fontSize: 96, lineHeight: 1, direction: 'ltr', textAlign: 'right', color: '#fff' }}>{time}</span><span style={{ fontSize: 20, color: '#f4ede4' }}>{dateStr} · 19° בהיר</span></div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontFamily: mono, fontSize: 96, lineHeight: 1, direction: 'ltr', textAlign: 'right', color: '#fff' }}>{time}</span><span style={{ fontSize: 20, color: '#f4ede4' }}>{dateStr}{weather ? ` · ${weatherText(weather)}` : ''}</span></div>
         <span style={{ fontSize: 14, color: '#e9dfd3' }}>הקש לחזרה</span>
       </div>
     </div>
@@ -42,7 +55,7 @@ function Saver({ now, onClose }) {
 }
 
 function Shell() {
-  const { s, A, status } = useHome();
+  const { s, A, status, weather } = useHome();
   const [now, setNow] = useState(new Date());
   const [scale, setScale] = useState(1);
   const [saver, setSaver] = useState(false);
@@ -99,9 +112,9 @@ function Shell() {
                 <button onClick={() => A.setArmed(!s.armed)} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, border: `1px solid ${s.armed ? 'rgba(229,83,75,.5)' : 'transparent'}`, background: s.armed ? 'rgba(229,83,75,.12)' : '#1f1b18', cursor: 'pointer', fontSize: 14 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}<span style={{ fontSize: 11, color: '#8d8177' }}>· לא מחובר</span>
                 </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, background: '#1f1b18', fontSize: 14, color: '#d9cfc4' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>19° בהיר
-                </div>
+                {weather && <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, background: '#1f1b18', fontSize: 14, color: '#d9cfc4' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={WEATHER_ICONS[weather.icon]} /></svg>{weatherText(weather)}
+                </div>}
                 <div style={{ fontFamily: mono, fontSize: 22, fontWeight: 500, direction: 'ltr', minWidth: 72, textAlign: 'left' }}>{time}</div>
               </div>
             </header>

@@ -8,6 +8,7 @@ import { sceneActions } from './scenes.js';
 import { dueRules } from './schedule.js';
 import * as spotify from './spotify.js';
 import * as nuki from './nuki.js';
+import { REFRESH_MS, RETRY_MS, STALE_MS, parseWeather, weatherUrl } from './weather.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
 
 const KEY = 'golan-smart-home/v1';
@@ -274,6 +275,25 @@ export function HomeProvider({ children }) {
     return () => clearInterval(t);
   }, []);
 
+  // Weather for the chosen city, every 30 min (sooner after a failure). A reading older than 3 h is hidden.
+  const [weather, setWeather] = useState(null);
+  useEffect(() => {
+    let stop = false, t = null, at = 0;
+    setWeather(null); // another city's reading must not stay on screen
+    const tick = async () => {
+      clearTimeout(t);
+      const w = parseWeather(await get(weatherUrl(state.city), 8000));
+      if (stop) return;
+      if (w) { at = Date.now(); setWeather(w); }
+      else if (Date.now() - at > STALE_MS) setWeather(null);
+      t = setTimeout(tick, w ? REFRESH_MS : RETRY_MS);
+    };
+    const onOnline = () => tick();
+    window.addEventListener('online', onOnline);
+    tick();
+    return () => { stop = true; clearTimeout(t); window.removeEventListener('online', onOnline); };
+  }, [state.city]);
+
   const api = useMemo(() => {
     const A = {
       go: (screen) => dispatch({ t: 'set', p: { screen } }),
@@ -346,5 +366,5 @@ export function HomeProvider({ children }) {
     return A;
   }, []); // eslint-disable-line
 
-  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather }}>{children}</Ctx.Provider>;
 }
