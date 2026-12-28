@@ -1,0 +1,14 @@
+# Never commit keys, tokens or server data.
+server/keys/
+*.pem
+*.key
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+oci_server*
+.env
+.env.*
+server/photos/data/
+node_modules/
+dist/

@@ -8,6 +8,7 @@ import { sceneActions } from './scenes.js';
 import { dueRules } from './schedule.js';
 import * as spotify from './spotify.js';
 import * as nuki from './nuki.js';
+import * as cloudPhotos from './photos.js';
 import { REFRESH_MS, RETRY_MS, STALE_MS, parseWeather, weatherUrl } from './weather.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
 
@@ -275,6 +276,37 @@ export function HomeProvider({ children }) {
     return () => clearInterval(t);
   }, []);
 
+  // Family photos (cloud): the list every minute (5 min on the screensaver); new ones are downloaded in the
+  // background. cloud.photos = the ones kept on the tablet, newest first; total = on the server.
+  const [cloud, setCloud] = useState({ ready: false, photos: [], all: [], err: '' });
+  const cloudTick = useRef(async () => {});
+  const cloudOn = state.photos?.source === 'cloud', cloudUrl = state.photos?.url || '', cloudAt = state.photos?.at || 0;
+  useEffect(() => {
+    if (!cloudOn) return undefined;
+    let stop = false, t = null, busy = false, again = false, list = cloudUrl && cloudPhotos.getKey() ? cloudPhotos.savedList() : [], kept = [];
+    const put = (p = {}) => { if (!stop) { const have = new Set(kept); setCloud((c) => ({ ...c, all: list, photos: list.filter((x) => have.has(x.id)), ...p })); } };
+    const tick = async () => {
+      if (busy) { again = true; return; }
+      clearTimeout(t); busy = true;
+      const key = cloudPhotos.getKey();
+      if (cloudUrl && key) {
+        const r = await cloudPhotos.fetchList(cloudUrl, key);
+        if (stop) return;
+        if (r.ok) list = r.photos;
+        put({ err: r.ok ? '' : r.error });
+        if (r.ok) await cloudPhotos.sync(cloudUrl, list, (ids) => { kept = ids; put(); }, () => stop);
+      }
+      busy = false;
+      if (stop) return;
+      const now = again; again = false;
+      t = setTimeout(tick, now ? 0 : idleRef.current ? 300000 : 60000);
+    };
+    cloudTick.current = tick;
+    cloudPhotos.keptIds().then((ids) => { kept = ids; put({ ready: true, err: '' }); tick(); });
+    window.addEventListener('online', tick);
+    return () => { stop = true; clearTimeout(t); window.removeEventListener('online', tick); cloudTick.current = async () => {}; };
+  }, [cloudOn, cloudUrl, cloudAt]);
+
   // Weather for the chosen city, every 30 min (sooner after a failure). A reading older than 3 h is hidden.
   const [weather, setWeather] = useState(null);
   useEffect(() => {
@@ -328,6 +360,7 @@ export function HomeProvider({ children }) {
         return r;
       },
       refreshLock() { lockTick.current(); },
+      refreshPhotos() { cloudTick.current(); },
       // Scenes (editable, see scenes.js): each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
         const s = stRef.current, sc = (s.scenes || []).find((x) => x.id === id); if (!sc) return;
@@ -366,5 +399,5 @@ export function HomeProvider({ children }) {
     return A;
   }, []); // eslint-disable-line
 
-  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather, cloud }}>{children}</Ctx.Provider>;
 }

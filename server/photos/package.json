@@ -1,0 +1,17 @@
+{
+  "name": "golan-photos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Family photo uploads for the home screen slideshow",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}

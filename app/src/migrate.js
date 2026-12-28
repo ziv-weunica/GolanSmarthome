@@ -1,6 +1,7 @@
 // Upgrades saved state (localStorage) from older versions. Pure: no React, no import.meta.
 // Drops the old server fields (ha, entity, liveCams); adds Shelly fields with defaults. Callers merge the result over DEFAULTS.
 import { sanitizeQuotes } from './quotes.js';
+import { sanitizePhotos } from './photos.js';
 import { normMac } from './shelly.js';
 import { sanitizeScenes } from './scenes.js';
 import { CITIES, sanitizeSchedules } from './schedule.js';
@@ -32,6 +33,7 @@ export function migrate(saved) {
   if ('spotify' in s && (!s.spotify || typeof s.spotify !== 'object')) delete s.spotify;
   if ('quotes' in s) { const q = sanitizeQuotes(s.quotes); if (q) s.quotes = q; else delete s.quotes; }
   if ('nuki' in s && (!s.nuki || typeof s.nuki !== 'object' || typeof s.nuki.lockId !== 'string')) delete s.nuki;
+  if ('photos' in s) { const p = sanitizePhotos(s.photos); if (p) s.photos = p; else delete s.photos; }
   if ('schedules' in s) { const r = sanitizeSchedules(s.schedules); if (r) s.schedules = r; else delete s.schedules; }
   if ('city' in s && !CITIES.some((c) => c[0] === s.city)) delete s.city;
   return s;

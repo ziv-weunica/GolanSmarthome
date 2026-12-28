@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useHome } from '../store.jsx';
-import { AMBER, PHOTOS, shown } from '../data.js';
+import { AMBER, shown } from '../data.js';
 import { mono, serif } from '../ui.jsx';
 import { Equalizer, npInfo } from './Media.jsx';
 import { pickQuote } from '../quotes.js';
+import { useSlides } from '../slides.js';
 import * as sp from '../spotify.js';
 import { sceneSummary } from '../scenes.js';
 import { shadeScheduleText } from '../schedule.js';
@@ -11,18 +12,6 @@ import { LockPanel, lockTile } from './Lock.jsx';
 
 const MINI_EQ = [{ h: 0.6, dur: 1.3, delay: -0.4 }, { h: 1, dur: 1.7, delay: -1.1 }, { h: 0.75, dur: 1.45, delay: -0.7 }, { h: 0.9, dur: 2, delay: -0.2 }, { h: 0.55, dur: 1.6, delay: -0.9 }];
 const SPOTIFY_GREEN = '#1ed760';
-
-// Home slideshow: the screensaver's photos (Settings → כללי), one every N minutes, a slow cross-fade.
-// Off (Settings → מסך הבית) = the single home photo. `step` also moves the line under the greeting.
-function useSlides(s) {
-  const on = s.prefs?.heroSlides !== false;
-  const sel = PHOTOS.filter((p) => (s.saver || []).includes(p.id));
-  const list = on && sel.length ? sel : [PHOTOS.find((p) => p.id === s.heroPhoto) || PHOTOS[0]];
-  const every = Math.max(1, Number(s.prefs?.heroEvery) || 1) * 60000;
-  const [step, setStep] = useState(0);
-  useEffect(() => { if (!on) return undefined; const t = setInterval(() => setStep((x) => x + 1), every); return () => clearInterval(t); }, [on, every]);
-  return { list, cur: step % list.length, step };
-}
 
 // What plays on Spotify, for the media tile: read every 15 s while the home screen is shown (not on the
 // screensaver or in the background). Only when Spotify is connected.
@@ -45,8 +34,8 @@ function useSpotifyNow(s) {
 }
 
 export default function Home({ now }) {
-  const { s, A, lock, lockErr, radio } = useHome();
-  const slides = useSlides(s);
+  const { s, A, lock, lockErr, radio, cloud } = useHome();
+  const slides = useSlides(s, cloud);
   const quote = pickQuote(s.quotes, now, slides.step);
   const spNow = useSpotifyNow(s);
   const [lockOpen, setLockOpen] = useState(false);
@@ -70,7 +59,7 @@ export default function Home({ now }) {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.45fr 1fr', gridTemplateRows: '1fr 150px', gap: 18 }}>
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420' }}>
-        {slides.list.map((p, k) => <div key={p.id} style={{ position: 'absolute', inset: 0, backgroundImage: `url(${p.src})`, backgroundSize: 'cover', backgroundPosition: p.pos, opacity: k === slides.cur ? 1 : 0, transition: 'opacity 2.5s ease' }} />)}
+        {slides.layers.map((p, k) => <img key={p.n} data-photo={p.id} src={p.src} alt="" decoding="sync" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: p.pos, animation: k ? 'photofade 2.5s ease' : 'none' }} />)}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,0) 35%,rgba(20,17,15,.88) 100%)' }} />
         <div style={{ position: 'absolute', right: 32, left: 32, bottom: 28, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

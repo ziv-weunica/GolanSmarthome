@@ -1,0 +1,16 @@
+# Reached only through Caddy (docker network "web"); no port is opened on the server.
+services:
+  photos:
+    build: .
+    container_name: golan-photos
+    restart: unless-stopped
+    env_file: .env
+    volumes: ["./data:/data"]
+    networks: [web]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+networks:
+  web: { external: true }

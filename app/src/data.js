@@ -73,6 +73,8 @@ export const DEFAULTS = {
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
   prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2, heroSlides: true, heroEvery: 1 },
+  // Home photos: 'local' = built in, 'cloud' = the family's server (photos.js; its key is kept apart).
+  photos: { source: 'local', url: '' },
   // Lines under the home greeting (Settings → מסך הבית), each for chosen weekdays or every day.
   quotes: DEFAULT_QUOTES,
   // Automatic schedules (Settings → תזמונים): scenes or all shades at a time / sunrise / sunset. All off by default.
