@@ -21,7 +21,7 @@ function useSpotifyNow(s) {
   useEffect(() => {
     if (!connected) { setNow(null); return undefined; }
     let alive = true, t = null, saver = false;
-    const onSaver = (e) => { saver = !!e.detail; };
+    const onSaver = (e) => { saver = !!e.detail && e.detail !== 'figures'; }; // the animated one shows this screen
     window.addEventListener('golan:saver', onSaver);
     const loop = async () => {
       if (!document.hidden && !saver) { const r = await sp.getPlayer(); if (alive && r.ok) setNow(r.player?.playing ? r.player : null); }
@@ -39,6 +39,7 @@ export default function Home({ now }) {
   const quote = pickQuote(s.quotes, now, slides.step);
   const spNow = useSpotifyNow(s);
   const [lockOpen, setLockOpen] = useState(false);
+  useEffect(() => { const f = (e) => { if (e.detail) setLockOpen(false); }; window.addEventListener('golan:saver', f); return () => window.removeEventListener('golan:saver', f); }, []);
   const h = now.getHours();
   const greeting = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -57,7 +58,7 @@ export default function Home({ now }) {
   // Nuki lock configured (Settings → מנעול): its own tile, opening the lock panel.
   if (s.nuki?.lockId) tiles.push({ ...lockTile(lock, lockErr), open: () => setLockOpen(true) });
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.45fr 1fr', gridTemplateRows: '1fr 150px', gap: 18 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.45fr 1fr', gridTemplateRows: 'minmax(0,1fr) 150px', gap: 18 }}>
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420' }}>
         {slides.layers.map((p, k) => <img key={p.n} data-photo={p.id} src={p.src} alt="" decoding="sync" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: p.pos, animation: k ? 'photofade 2.5s ease' : 'none' }} />)}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,0) 35%,rgba(20,17,15,.88) 100%)' }} />
@@ -67,15 +68,15 @@ export default function Home({ now }) {
             <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: quote ? 42 : 46, lineHeight: 1.05, textWrap: 'pretty' }}>{greeting}, משפחת גולן</h2>
             {quote && <span key={quote.id} style={{ fontSize: 19, color: '#f6c38a', lineHeight: 1.35, textWrap: 'pretty', animation: 'herofade 1.2s ease' }}>{quote.text}</span>}
           </div>
-          <div style={{ fontFamily: mono, fontSize: 64, lineHeight: 1, direction: 'ltr', color: '#fff' }}>{time}</div>
+          <div data-fx="clock" style={{ fontFamily: mono, fontSize: 64, lineHeight: 1, direction: 'ltr', color: '#fff' }}>{[...time].map((c, i) => <span key={i} data-fx={c === ':' ? undefined : 'digit'} style={{ display: 'inline-block' }}>{c}</span>)}</div>
         </div>
       </div>
-      <div style={{ borderRadius: 24, background: '#1f1b18', padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div data-fx="panel" style={{ borderRadius: 24, background: '#1f1b18', padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>תרחישים</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>הקשה אחת — כל הבית</span></div>
         {!scenes.length && <button onClick={() => A.go('settings')} style={{ flex: 1, borderRadius: 16, border: '1px dashed rgba(255,240,225,.18)', background: 'transparent', color: '#a89c8f', fontSize: 15, cursor: 'pointer' }}>אין תרחישים במסך הבית — מוסיפים בהגדרות ← תרחישים</button>}
-        {!!scenes.length && <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'grid', gridTemplateColumns: '1fr 1fr', gridAutoRows: `minmax(${scenes.length > 6 ? 88 : 0}px,1fr)`, gap: 10 }}>
+        {!!scenes.length && <div data-fx="cards" style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'grid', gridTemplateColumns: '1fr 1fr', gridAutoRows: `minmax(${scenes.length > 6 ? 88 : 0}px,1fr)`, gap: 10 }}>
           {scenes.map((sc) => { const on = s.scene === sc.id; return (
-            <button key={sc.id} onClick={() => A.runScene(sc.id)} style={{ borderRadius: 16, border: `1px solid ${on ? AMBER : 'transparent'}`, background: on ? AMBER : '#2a2420', padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', transition: 'all .2s' }}>
+            <button key={sc.id} data-fx="card" onClick={() => A.runScene(sc.id)} style={{ borderRadius: 16, border: `1px solid ${on ? AMBER : 'transparent'}`, background: on ? AMBER : '#2a2420', padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', transition: 'all .2s' }}>
               <span style={{ fontSize: 17, fontWeight: 500, color: on ? '#14110f' : '#f4ede4' }}>{sc.name}</span>
               <span style={{ fontSize: 13, color: on ? '#3d2a16' : '#a89c8f' }}>{sc.desc || sceneSummary(sc)}</span>
             </button>); })}
@@ -83,7 +84,7 @@ export default function Home({ now }) {
       </div>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: `repeat(${tiles.length},minmax(0,1fr))`, gap: 14 }}>
         {tiles.map((t) => (
-          <button key={t.key || t.label} className="hov" onClick={() => (t.open ? t.open() : A.go(t.go))} style={{ border: 0, borderRadius: 20, background: '#1f1b18', padding: '18px 20px', minWidth: 0, textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}>
+          <button key={t.key || t.label} data-fx="tile" className="hov" onClick={() => (t.open ? t.open() : A.go(t.go))} style={{ border: 0, borderRadius: 20, background: '#1f1b18', padding: '18px 20px', minWidth: 0, textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer' }}>
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 30 }}><span style={{ fontSize: 14, color: '#a89c8f' }}>{t.label}</span>{t.extra}</span>
             <span dir="auto" style={{ textAlign: 'right', fontFamily: serif, fontSize: t.small ? 24 : tiles.length > 4 ? 30 : 34, fontWeight: 500, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.value}</span>
             <span dir="auto" style={{ textAlign: 'right', fontSize: 13, color: t.nc, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.note}</span>

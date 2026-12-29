@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Installs or updates the family photos service on the server. Run there (needs docker and the running Caddy):
-#   bash install.sh photos.example.com
+#   bash install.sh photos.example.com [figures.json]
+# figures.json: the pictures for the animated screensaver (private: never in the repo).
 # Safe to run again: keeps the codes and the photos. Caddy's file is backed up, and put back if the change is refused.
 set -euo pipefail
 SITE="${1:-}"
-[[ "$SITE" =~ ^[A-Za-z0-9.-]+\.[A-Za-z0-9-]+$ ]] || { echo "usage: bash install.sh <host name>"; exit 1; }
+[[ "$SITE" =~ ^[A-Za-z0-9.-]+\.[A-Za-z0-9-]+$ ]] || { echo "usage: bash install.sh <host name> [figures.json]"; exit 1; }
+FIGURES="${2:-}"
+[ -z "$FIGURES" ] || [ -s "$FIGURES" ] || { echo "file not found: $FIGURES"; exit 1; }
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${PHOTOS_DIR:-/opt/apps/photos}"
 CADDY_DIR="${CADDY_DIR:-/opt/apps/caddy}"
@@ -15,6 +18,7 @@ $SUDO mkdir -p "$DIR/data"
 if [ "$SRC" != "$DIR" ]; then
   $SUDO cp -r "$SRC"/{server.js,package.json,package-lock.json,Dockerfile,.dockerignore,docker-compose.yml,install.sh,public} "$DIR/"
 fi
+[ -z "$FIGURES" ] || $SUDO cp "$FIGURES" "$DIR/data/figures.json"
 $SUDO chown -R 1000:1000 "$DIR/data"   # "node" in the container
 
 # Codes: made once, here, and never sent anywhere. No look-alike characters (0/o, 1/l).

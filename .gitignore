@@ -12,3 +12,6 @@ oci_server*
 server/photos/data/
 node_modules/
 dist/
+# Private pictures for the animated screensaver
+figures.json
+golan-figures.json

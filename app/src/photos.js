@@ -39,11 +39,11 @@ const saveList = (l) => { try { localStorage.setItem(LIST_STORE, JSON.stringify(
 
 // The browser's own fetch: in the APK the patched one passes every image through the native bridge as text.
 const webFetch = (...a) => (globalThis.window?.CapacitorWebFetch || globalThis.fetch)(...a);
-async function request(url, path, { key, method = 'GET', timeout = 15000, as = 'json' } = {}) {
+export async function request(url, path, { key, method = 'GET', timeout = 15000, as = 'json' } = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
   try {
     const r = await webFetch(url + path, { method, signal: ctl.signal, headers: key ? { authorization: `Bearer ${key}` } : {} });
-    if (!r.ok) return { ok: false, error: ERR[r.status] || `השרת החזיר שגיאה (${r.status})` };
+    if (!r.ok) return { ok: false, status: r.status, error: ERR[r.status] || `השרת החזיר שגיאה (${r.status})` };
     return { ok: true, data: await r[as]() };
   } catch { return { ok: false, error: 'אין חיבור לשרת התמונות' }; } finally { clearTimeout(t); }
 }

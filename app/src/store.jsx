@@ -9,6 +9,7 @@ import { dueRules } from './schedule.js';
 import * as spotify from './spotify.js';
 import * as nuki from './nuki.js';
 import * as cloudPhotos from './photos.js';
+import { fetchPack, keptPack } from './figures/pack.js';
 import { REFRESH_MS, RETRY_MS, STALE_MS, parseWeather, weatherUrl } from './weather.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
 
@@ -307,6 +308,30 @@ export function HomeProvider({ children }) {
     return () => { stop = true; clearTimeout(t); window.removeEventListener('online', tick); cloudTick.current = async () => {}; };
   }, [cloudOn, cloudUrl, cloudAt]);
 
+  // The couple's pictures for the animated screensaver: kept on the tablet, checked at start and once a day.
+  const [figures, setFigures] = useState({ pack: null, err: '', busy: false });
+  const figTick = useRef(async () => {});
+  const figWanted = state.prefs?.saverKind === 'figures';
+  useEffect(() => {
+    if (!figWanted) return undefined;
+    let stop = false, t = null, busy = false, pack = null;
+    const tick = async () => {
+      if (busy) return;
+      clearTimeout(t); const key = cloudPhotos.getKey();
+      if (!cloudUrl || !key) { setFigures({ pack, err: 'קודם מתחברים לשרת: מסך הבית ← מקור ← שירות הענן', busy: false }); return; }
+      busy = true; setFigures((f) => ({ ...f, busy: true }));
+      const r = await fetchPack(cloudUrl, key, pack);
+      busy = false; if (stop) return;
+      if (r.ok) pack = r.pack;
+      setFigures({ pack, err: r.ok ? '' : r.error, busy: false });
+      t = setTimeout(tick, r.ok ? 86400000 : 600000);
+    };
+    figTick.current = tick;
+    keptPack().then((p) => { if (stop) return; pack = p; if (p) setFigures((f) => ({ ...f, pack: p })); tick(); });
+    window.addEventListener('online', tick);
+    return () => { stop = true; clearTimeout(t); window.removeEventListener('online', tick); figTick.current = async () => {}; };
+  }, [figWanted, cloudUrl, cloudAt]);
+
   // Weather for the chosen city, every 30 min (sooner after a failure). A reading older than 3 h is hidden.
   const [weather, setWeather] = useState(null);
   useEffect(() => {
@@ -361,6 +386,7 @@ export function HomeProvider({ children }) {
       },
       refreshLock() { lockTick.current(); },
       refreshPhotos() { cloudTick.current(); },
+      refreshFigures() { figTick.current(); },
       // Scenes (editable, see scenes.js): each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
         const s = stRef.current, sc = (s.scenes || []).find((x) => x.id === id); if (!sc) return;
@@ -399,5 +425,5 @@ export function HomeProvider({ children }) {
     return A;
   }, []); // eslint-disable-line
 
-  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather, cloud }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather, cloud, figures }}>{children}</Ctx.Provider>;
 }

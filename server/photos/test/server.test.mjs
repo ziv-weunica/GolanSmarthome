@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -72,4 +72,16 @@ test('guessing codes gets blocked, per address', async () => {
   for (let i = 0; i < 10; i++) assert.equal((await from('1.1.1.1', `wrong-${i}`)).status, 401);
   assert.equal((await from('1.1.1.1', F)).status, 429);
   assert.equal((await from('2.2.2.2', F)).status, 200);
+});
+
+test('figures: only for the tablet, sent again only when they change', async () => {
+  assert.equal((await call('/api/figures', T)).status, 404);
+  await writeFile(join(dir, 'figures.json'), '{"a":{"x":1}}');
+  assert.equal((await call('/api/figures')).status, 401);
+  assert.equal((await call('/api/figures', F)).status, 403);
+  const got = await (await call('/api/figures', T)).json();
+  assert.deepEqual(got.parts, { a: { x: 1 } });
+  assert.deepEqual(await (await call(`/api/figures?have=${got.v}`, T)).json(), { v: got.v, same: true });
+  await writeFile(join(dir, 'figures.json'), '{"a":{"x":2}}');
+  assert.deepEqual((await (await call(`/api/figures?have=${got.v}`, T)).json()).parts, { a: { x: 2 } });
 });

@@ -17,7 +17,10 @@ const ghost = { height: 38, flex: 'none', borderRadius: 10, border: '1px solid r
 const STATUS = { web: ['לא זמין באתר', '#8d8177'], none: ['לא מוגדר', '#8d8177'], ok: ['הכל מחובר', '#7fc49a'], partial: ['חלק לא זמינים', '#f0a04b'], offline: ['לא זמין', '#e5534b'] };
 
 function General({ openSaver }) {
-  const { s, A, status } = useHome();
+  const { s, A, status, figures } = useHome();
+  const figs = s.prefs.saverKind === 'figures';
+  const pref = (p) => A.set({ prefs: { ...s.prefs, ...p } });
+  const pill = (on, label, onClick) => { const c = chip(on); return <button key={label} onClick={onClick} style={{ height: 32, padding: '0 12px', borderRadius: 16, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 13, cursor: 'pointer' }}>{label}</button>; };
   const [st, col] = STATUS[status] || STATUS.none;
   const rows = [...s.lights, ...s.shades];
   const set = rows.filter((x) => validIp(x.ip)), online = set.filter((x) => x.online).length;
@@ -51,13 +54,28 @@ function General({ openSaver }) {
               {[1, 2, 5, 10, 30].map((m) => { const on = (s.prefs.saverDelay || 2) === m; const c = chip(on); return (
                 <button key={m} onClick={() => A.set({ prefs: { ...s.prefs, saverDelay: m } })} style={{ height: 32, padding: '0 12px', borderRadius: 16, border: `1px solid ${c.border}`, background: c.bg, color: c.color, fontSize: 13, cursor: 'pointer' }}>{m} דק׳</button>); })}
             </div>)}
-          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 13, color: '#a89c8f', marginLeft: 4 }}>מה מוצג</span>
+            {pill(!figs, 'תמונות', () => pref({ saverKind: 'photos' }))}{pill(figs, 'אנחנו', () => pref({ saverKind: 'figures' }))}
+          </div>
+          {figs && <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 13, color: '#a89c8f', marginLeft: 4 }}>הפסקה בין הופעות</span>
+              {[1, 2, 5, 10].map((m) => pill((Number(s.prefs.figEvery) || 2) === m, `${m} דק׳`, () => pref({ figEvery: m })))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ flex: 1, color: figures.pack ? '#7fc49a' : figures.err ? '#f08a83' : '#a89c8f' }}>{figures.pack ? `הדמויות מוכנות${figures.err ? ' (אין כרגע חיבור לשרת, עובד גם בלעדיו)' : ''}` : figures.busy ? 'מוריד את הדמויות…' : figures.err || 'טוען…'}</span>
+              {pill(false, 'בדוק שוב', A.refreshFigures)}
+            </div>
+            <span style={{ fontSize: 13, color: '#a89c8f', lineHeight: 1.6 }}>מופיעים מעל מסך הבית, מכל מסך שבו הייתם. הכרטיסים רק נראים זזים: שום דבר לא מופעל. במצב לילה, או בלי הדמויות, מוצגות התמונות.</span>
+          </div>}
+          {!figs && <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
             {PHOTOS.map((p) => { const on = s.saver.includes(p.id); return (
               <button key={p.id} onClick={() => A.set({ saver: on ? s.saver.filter((y) => y !== p.id) : [...s.saver, p.id] })} style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', padding: 0, border: `2px solid ${on ? AMBER : 'transparent'}`, opacity: on ? 1 : 0.45, cursor: 'pointer', background: '#2a2420', transition: 'all .2s' }}>
                 <span style={{ position: 'absolute', inset: 0, backgroundImage: `url(${p.src})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
                 <span style={{ position: 'absolute', top: 6, left: 6, width: 20, height: 20, borderRadius: '50%', background: on ? AMBER : 'rgba(0,0,0,.35)', border: '1.5px solid #fff' }} />
               </button>); })}
-          </div>
+          </div>}
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minHeight: 0 }}>

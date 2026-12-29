@@ -9,6 +9,7 @@ import Lights from './screens/Lights.jsx';
 import Shades from './screens/Shades.jsx';
 import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
+import FiguresSaver from './screens/FiguresSaver.jsx';
 import PinGate from './screens/PinGate.jsx';
 import { weatherText } from './weather.js';
 
@@ -55,10 +56,15 @@ function Saver({ now, onClose }) {
 }
 
 function Shell() {
-  const { s, A, status, weather } = useHome();
+  const { s, A, status, weather, figures } = useHome();
   const [now, setNow] = useState(new Date());
   const [scale, setScale] = useState(1);
-  const [saver, setSaver] = useState(false);
+  const [saver, setSaver] = useState(''); // '' | 'auto' | 'manual'
+  const dim = s.prefs.night && isNight(now);
+  // The couple walk over the home screen; by night (unless asked for), or without their pictures: the photo screensaver.
+  const [figFail, setFigFail] = useState(false);
+  const kind = !saver ? '' : s.prefs.saverKind === 'figures' && figures.pack && !figFail && !(saver === 'auto' && dim) ? 'figures' : 'photos';
+  const [figOn, setFigOn] = useState(0); // which showing; stays a moment after waking, while they run off (0: none)
   useEffect(() => {
     // Kiosk: the 1280×800 screen fills the display (scaled up or down). Otherwise: framed preview, never upscaled.
     const fit = () => setScale(KIOSK ? Math.min(window.innerWidth / 1280, window.innerHeight / 800)
@@ -69,13 +75,16 @@ function Shell() {
   }, []);
   useEffect(() => { A.go(s.startScreen || 'home'); }, []); // eslint-disable-line
   useKiosk(KIOSK);
-  useEffect(() => { A.setIdle(saver); window.dispatchEvent(new CustomEvent('golan:saver', { detail: saver })); }, [saver]); // eslint-disable-line
   const tvOn = s.screen === 'media' && s.np.kind === 'tv' && s.playing;
+  useEffect(() => {
+    A.setIdle(!!kind); window.dispatchEvent(new CustomEvent('golan:saver', { detail: kind }));
+    if (kind === 'figures') { if (tvOn) A.setPlaying(false); A.go('home'); setFigOn(Date.now()); } else if (kind) setFigOn(0);
+  }, [kind]); // eslint-disable-line
   // Auto screensaver after N minutes without touch (Settings → שומר מסך: on/off and delay).
   useEffect(() => {
     if (!s.prefs.saverAuto || saver || tvOn) return; // never over a TV channel that is playing
     const ms = (Number(s.prefs.saverDelay) || 2) * 60000;
-    let t; const reset = () => { clearTimeout(t); t = setTimeout(() => setSaver(true), ms); };
+    let t; const reset = () => { clearTimeout(t); t = setTimeout(() => setSaver('auto'), ms); };
     reset(); window.addEventListener('pointerdown', reset);
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', reset); };
   }, [s.prefs.saverAuto, s.prefs.saverDelay, saver, tvOn]);
@@ -83,7 +92,6 @@ function Shell() {
   const Screen = SCREENS[s.screen] || Home;
   const nav = NAV.find((n) => n.id === s.screen) || NAV[0];
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
-  const dim = s.prefs.night && isNight(now);
   const [connLabel, connCol] = CONN[status] || CONN.web;
   const frame = KIOSK
     ? { width: 1280, height: 800, flex: 'none', transform: `scale(${scale})`, transformOrigin: 'center center' }
@@ -91,9 +99,9 @@ function Shell() {
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: KIOSK ? '#14110f' : 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
       <div style={frame}>
-        <div dir="rtl" style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
+        <div dir="rtl" data-screen style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
           <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '22px 0 18px', background: '#100d0b', borderLeft: '1px solid rgba(255,240,225,.06)' }}>
-            <button onClick={() => setSaver(true)} title="שומר מסך" style={{ width: 52, height: 52, borderRadius: 16, border: '1px solid rgba(240,160,75,.45)', background: 'linear-gradient(160deg,#2b2017,#16110d)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18, cursor: 'pointer', fontFamily: serif, fontSize: 30, fontWeight: 500, color: AMBER, lineHeight: 1 }}>G</button>
+            <button onClick={() => setSaver('manual')} title="שומר מסך" style={{ width: 52, height: 52, borderRadius: 16, border: '1px solid rgba(240,160,75,.45)', background: 'linear-gradient(160deg,#2b2017,#16110d)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18, cursor: 'pointer', fontFamily: serif, fontSize: 30, fontWeight: 500, color: AMBER, lineHeight: 1 }}>G</button>
             {NAV.map((n) => { const on = s.screen === n.id; return (
               <button key={n.id} onClick={() => A.go(n.id)} style={{ width: 76, padding: '10px 0 8px', border: 0, borderRadius: 16, background: on ? 'rgba(240,160,75,.14)' : 'transparent', color: on ? AMBER : '#a89c8f', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', transition: 'background .2s' }}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={n.d} /></svg>
@@ -119,10 +127,11 @@ function Shell() {
               </div>
             </header>
             <section style={{ flex: 1, minHeight: 0, padding: '0 32px 28px', position: 'relative' }}>
-              <Screen now={now} openSaver={() => setSaver(true)} />
+              <Screen now={now} openSaver={() => { setFigFail(false); setSaver('manual'); }} />
             </section>
           </main>
-          {saver && <Saver now={now} onClose={() => setSaver(false)} />}
+          {kind === 'photos' && <Saver now={now} onClose={() => setSaver('')} />}
+          {figOn > 0 && figures.pack && <FiguresSaver key={figOn} parts={figures.pack.parts} every={Number(s.prefs.figEvery) || 2} awake={!kind} onWake={() => setSaver('')} onGone={() => setFigOn(0)} onFail={() => { setFigOn(0); setFigFail(true); }} />}
           {/* Night mode 23:00–06:00: dim everything; touches still pass through. */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 60, background: '#000', opacity: dim ? 0.55 : 0, pointerEvents: 'none', transition: 'opacity 2s ease' }} />
         </div>
