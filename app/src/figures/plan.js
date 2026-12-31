@@ -23,6 +23,14 @@ export const cardSwaps = (n) => (n < 4 ? [] : [[0, n - 1], [1, 2], [n - 2, 0], [
 export const canPlay = ({ panel, cards, tiles, digits }) => [
   digits.length === 4 && clockPlan(digits) && 'digits', panel && 'push', tiles >= 3 && 'sit', cards >= 4 && 'order', 'stage'].filter(Boolean);
 
+// How many acts to show in one go: 'all' (each one the screen allows, once) or a number, never more than the screen allows.
+export function roundSize(want, able, done) {
+  if (want !== 'all') return Math.max(1, Math.min(Number(want) || 1, able.length));
+  const last = done[done.length - 1]; // start a full round; the last act seen does not open it
+  if (last) done.splice(0, done.length, ...able.filter((a) => a !== last), last);
+  return able.length;
+}
+
 // The next act: every act once in random order before one comes again, and never the same one twice in a row.
 export function nextAct(able, done, rnd = Math.random) {
   const last = done[done.length - 1];

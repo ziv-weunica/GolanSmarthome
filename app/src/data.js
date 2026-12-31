@@ -72,7 +72,7 @@ export const DEFAULTS = {
   tvPrefs: { hidden: [], hiddenGroups: [] }, // channels / categories hidden from the Media screen
   zones: { 'סלון': true, 'מטבח': true, 'מרפסת': false, 'חדר הורים': false },
   cam: 0, saver: ['bay', 'sunset', 'trio', 'canal'],
-  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2, saverKind: 'photos', figEvery: 2, heroSlides: true, heroEvery: 1 },
+  prefs: { night: true, motion: true, lock: true, sounds: false, saverAuto: true, saverDelay: 2, saverKind: 'photos', figEvery: 2, figCount: 1, heroSlides: true, heroEvery: 1 },
   // Home photos: 'local' = built in, 'cloud' = the family's server (photos.js; its key is kept apart).
   photos: { source: 'local', url: '' },
   // Lines under the home greeting (Settings → מסך הבית), each for chosen weekdays or every day.

@@ -76,7 +76,7 @@ export default function Home({ now }) {
             <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: quote ? 42 : 46, lineHeight: 1.05, textWrap: 'pretty' }}>{greeting}, משפחת גולן</h2>
             {quote && <span key={quote.id} style={{ fontSize: 19, color: '#f6c38a', lineHeight: 1.35, textWrap: 'pretty', animation: 'herofade 1.2s ease' }}>{quote.text}</span>}
           </div>
-          <div data-fx="clock" style={{ fontFamily: mono, fontSize: 64, lineHeight: 1, direction: 'ltr', color: '#fff' }}>{[...time].map((c, i) => <span key={i} data-fx={c === ':' ? undefined : 'digit'} style={{ display: 'inline-block' }}>{c}</span>)}</div>
+          <div data-fx="clock" style={{ fontFamily: mono, fontSize: 64, lineHeight: 1, direction: 'ltr', color: '#fff', whiteSpace: 'nowrap', flex: 'none' }}>{[...time].map((c, i) => <span key={i} data-fx={c === ':' ? undefined : 'digit'} style={{ display: 'inline-block' }}>{c}</span>)}</div>
         </div>
       </div>
       <div data-fx="panel" style={{ borderRadius: 24, background: '#1f1b18', padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>

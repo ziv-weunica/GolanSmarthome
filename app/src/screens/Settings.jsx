@@ -58,15 +58,17 @@ function General({ openSaver }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 13, color: '#a89c8f', marginLeft: 4 }}>מה מוצג</span>
             {pill(!figs, 'תמונות', () => pref({ saverKind: 'photos' }))}{pill(figs, 'אנחנו', () => pref({ saverKind: 'figures' }))}
+            {figs && <><span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, textAlign: 'left', color: figures.pack ? '#7fc49a' : figures.err ? '#f08a83' : '#a89c8f' }}>{figures.pack ? `הדמויות מוכנות${figures.err ? ' (אין כרגע חיבור לשרת, עובד גם בלעדיו)' : ''}` : figures.busy ? 'מוריד את הדמויות…' : figures.err || 'טוען…'}</span>
+              {pill(false, 'בדוק שוב', A.refreshFigures)}</>}
           </div>
           {figs && <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 13, color: '#a89c8f', marginLeft: 4 }}>תסריטים בכל פעם</span>
+              {[[1, '1'], [2, '2'], [3, '3'], ['all', 'הכל']].map(([v, l]) => pill((s.prefs.figCount || 1) === v, l, () => pref({ figCount: v })))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 13, color: '#a89c8f', marginLeft: 4 }}>הפסקה בין הופעות</span>
               {[1, 2, 5, 10].map((m) => pill((Number(s.prefs.figEvery) || 2) === m, `${m} דק׳`, () => pref({ figEvery: m })))}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-              <span style={{ flex: 1, color: figures.pack ? '#7fc49a' : figures.err ? '#f08a83' : '#a89c8f' }}>{figures.pack ? `הדמויות מוכנות${figures.err ? ' (אין כרגע חיבור לשרת, עובד גם בלעדיו)' : ''}` : figures.busy ? 'מוריד את הדמויות…' : figures.err || 'טוען…'}</span>
-              {pill(false, 'בדוק שוב', A.refreshFigures)}
             </div>
             <span style={{ fontSize: 13, color: '#a89c8f', lineHeight: 1.6 }}>מופיעים מעל מסך הבית, מכל מסך שבו הייתם. הכרטיסים רק נראים זזים: שום דבר לא מופעל. במצב לילה, או בלי הדמויות, מוצגות התמונות.</span>
           </div>}

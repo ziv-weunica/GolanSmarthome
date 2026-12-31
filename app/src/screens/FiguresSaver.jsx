@@ -1,31 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPlayer } from '../figures/player.js';
 
-// Animated screensaver ("אנחנו"): lies over the home screen. An act, then a quiet home screen for `every` minutes, and
-// again. A touch during an act only wakes (they run off); between acts it wakes and also works as a normal tap.
-export default function FiguresSaver({ parts, every, awake, onWake, onGone, onFail }) {
+// Animated screensaver ("אנחנו"): lies over the home screen. `count` acts (or 'all'), then a quiet home screen for
+// `every` minutes, and again. `clothes`: what they wear in this skin (figures/wardrobe.js). A touch during an act only wakes (they run off); between acts it wakes and also works as a normal tap.
+export default function FiguresSaver({ parts, clothes, count, every, awake, onWake, onGone, onFail }) {
   const ref = useRef(null), canvas = useRef(null), dim = useRef(null), sh = [useRef(null), useRef(null)];
-  const player = useRef(null), cb = useRef({}); cb.current = { every, onWake, onGone, onFail };
+  const player = useRef(null), cb = useRef({}); cb.current = { count, every, onWake, onGone, onFail };
   const [acting, setActing] = useState(true);
 
   useEffect(() => {
-    let stop = false, t = 0;
+    let stop = false, t = 0, left = 0;
     const root = ref.current.closest('[data-screen]');
     const fail = (e) => { console.error(e); if (!stop) cb.current.onFail(); };
     const next = async () => {
       if (stop) return;
       if (document.hidden) { t = setTimeout(next, 5000); return; }
       setActing(true);
-      try { if (!(await player.current.play()) || stop) return; } catch (e) { fail(e); return; }
+      try { if (!left) left = player.current.round(cb.current.count); if (!(await player.current.play()) || stop) return; } catch (e) { fail(e); return; }
+      if (--left > 0) { t = setTimeout(next, 2500); return; } // the next act of this round
       setActing(false);
       t = setTimeout(next, cb.current.every * 60000);
     };
     try {
-      player.current = createPlayer({ root, canvas: canvas.current, dimEl: dim.current, shadows: sh.map((r) => r.current), parts });
+      player.current = createPlayer({ root, canvas: canvas.current, dimEl: dim.current, shadows: sh.map((r) => r.current), parts, clothes });
       player.current.ready.then(() => { t = setTimeout(next, 700); }, fail); // the home screen settles first
     } catch (e) { fail(e); }
     return () => { stop = true; clearTimeout(t); player.current?.destroy(); player.current = null; };
-  }, [parts]); // eslint-disable-line
+  }, [parts]); // the clothes are chosen once, when it opens. eslint-disable-line
 
   // Woken: run off, then leave.
   useEffect(() => {

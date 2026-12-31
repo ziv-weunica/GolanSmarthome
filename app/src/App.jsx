@@ -10,6 +10,7 @@ import Shades from './screens/Shades.jsx';
 import Cams from './screens/Cams.jsx';
 import Settings from './screens/Settings.jsx';
 import FiguresSaver from './screens/FiguresSaver.jsx';
+import { WARDROBE } from './figures/wardrobe.js';
 import PinGate from './screens/PinGate.jsx';
 import { WEATHER_ICONS, weatherText } from './weather.js';
 import HouseHome from './house/HouseHome.jsx';
@@ -165,7 +166,7 @@ function Shell() {
             </section>
           </main>
           {kind === 'photos' && <Saver now={now} onClose={() => setSaver('')} />}
-          {figOn > 0 && figures.pack && <FiguresSaver key={figOn} parts={figures.pack.parts} every={Number(s.prefs.figEvery) || 2} awake={!kind} onWake={() => setSaver('')} onGone={() => setFigOn(0)} onFail={() => { setFigOn(0); setFigFail(true); }} />}
+          {figOn > 0 && figures.pack && <FiguresSaver key={figOn} parts={figures.pack.parts} clothes={WARDROBE[skin]} count={s.prefs.figCount || 1} every={Number(s.prefs.figEvery) || 2} awake={!kind} onWake={() => setSaver('')} onGone={() => setFigOn(0)} onFail={() => { setFigOn(0); setFigFail(true); }} />}
           {/* Night mode 23:00–06:00: dim everything; touches still pass through. */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 60, background: '#000', opacity: dim ? 0.55 : 0, pointerEvents: 'none', transition: 'opacity 2s ease' }} />
         </div>

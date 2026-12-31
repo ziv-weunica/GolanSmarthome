@@ -2,7 +2,7 @@
 // (CSS transforms, no taps are sent), and always puts everything back. Coordinates: the 1280x800 screen.
 import { INFO, RIG } from './rig.js';
 import { Stage } from './stage.js';
-import { canPlay, cardSwaps, clockPlan, nextAct } from './plan.js';
+import { canPlay, cardSwaps, clockPlan, nextAct, roundSize } from './plan.js';
 
 const FLOOR = 786, H = 400, UNIT = 1467; // UNIT: his height in the pictures
 const STOP = Symbol('stop');
@@ -11,8 +11,8 @@ const frame = () => new Promise((r) => requestAnimationFrame(r));
 const quiet = (e) => { if (e !== STOP) throw e; };
 const done = []; // acts already shown in this round; kept between openings
 
-export function createPlayer({ root, canvas, dimEl, shadows, parts }) {
-  const S = Stage(canvas, parts);
+export function createPlayer({ root, canvas, dimEl, shadows, parts, clothes }) {
+  const S = Stage(canvas, parts, clothes);
   const mk = (who) => ({ who, x: -500, y: FLOOR, h: H, face: 1, pose: 'stand', prev: null, fade: 1, o: 1, phase: 0, k: 0, r: 0, sx: 1, sy: 1, lit: 1 });
   const him = mk('him'), her = mk('her');
   let gen = 0, raf = 0, dead = false;
@@ -37,6 +37,8 @@ export function createPlayer({ root, canvas, dimEl, shadows, parts }) {
     const grid = all('cards')[0], cards = grid && grid.scrollHeight <= grid.clientHeight + 2 ? all('card') : []; // a scrolling list stays put
     return { panel: all('panel')[0], grid, cards, tiles: all('tile'), clock: all('clock')[0], digits: all('digit') };
   };
+
+  const can = (el) => canPlay({ panel: !!el.panel, cards: el.cards.length, tiles: el.tiles.length, digits: el.clock ? el.digits.map((d) => d.textContent) : [] });
 
   // --- Time, poses, steps ---
   async function tween(ms, fn, my, e = io) { const t0 = performance.now(); for (;;) { await frame(); if (my !== gen) throw STOP; const t = Math.min(1, (performance.now() - t0) / ms); fn(e(t), t); if (t === 1) return; } }
@@ -201,9 +203,10 @@ export function createPlayer({ root, canvas, dimEl, shadows, parts }) {
 
   return {
     ready: S.ready,
+    round: (want) => roundSize(want, can(look()), done), // how many acts to play now
     // Plays one act to its end. Resolves to its name, or null if it was interrupted.
     async play(name) {
-      const el = look(), able = canPlay({ panel: !!el.panel, cards: el.cards.length, tiles: el.tiles.length, digits: el.clock ? el.digits.map((d) => d.textContent) : [] });
+      const el = look(), able = can(el);
       const act = name && able.includes(name) ? name : nextAct(able, done), my = ++gen;
       start();
       try { await acts[act](my, el); release(); finish(); return act; } catch (e) { if (e !== STOP) { gen++; release(); finish(); } quiet(e); return null; }
