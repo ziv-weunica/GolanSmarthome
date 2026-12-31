@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14110f">
+<title>תמונות לבית גולן</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+  <header><h1>תמונות לבית</h1><p>התמונות שתעלו יופיעו במסך הבית תוך כדקה.</p></header>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <form id="login" hidden>
+    <label>הקוד המשפחתי<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" required></label>
+    <button>כניסה</button>
+  </form>
+  <section id="upload" hidden>
+    <label>השם שלך (לא חובה)<input id="name" maxlength="30" autocomplete="given-name"></label>
+    <label class="pick"><input id="files" type="file" accept="image/*" multiple>בחירת תמונות</label>
+    <h2>כבר במסך הבית <span id="count"></span></h2>
+    <div id="grid"></div>
+  </section>
+</main>
+</body>
+</html>
