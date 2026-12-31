@@ -14,6 +14,9 @@ import PinGate from './screens/PinGate.jsx';
 import { WEATHER_ICONS, weatherText } from './weather.js';
 import HouseHome from './house/HouseHome.jsx';
 import { HouseLights, HouseShades } from './house/HouseDevices.jsx';
+import Backdrop from './window/Backdrop.jsx';
+import WindowHome from './window/WindowHome.jsx';
+import { WindowLights, WindowShades } from './window/WindowDevices.jsx';
 import MonoHome from './mono/MonoHome.jsx';
 import { MonoLights, MonoShades } from './mono/MonoDevices.jsx';
 
@@ -30,6 +33,7 @@ const SKIN_SCREENS = {
   classic: SCREENS,
   house: { ...SCREENS, home: HouseHome, lights: HouseLights, shades: HouseShades },
   mono: { ...SCREENS, home: MonoHome, lights: MonoLights, shades: MonoShades },
+  window: { ...SCREENS, home: WindowHome, lights: WindowLights, shades: WindowShades },
 };
 // The frame around the screens, per skin.
 const col = { display: 'flex', flexDirection: 'column', alignItems: 'center' };
@@ -51,6 +55,13 @@ const SHELL = {
     nav: { gap: 6, padding: '24px 0 18px', position: 'relative', zIndex: 1, pointerEvents: 'none' },
     logo: { width: 52, height: 52, border: '2px solid var(--text)', background: 'none', fontSize: 28, fontWeight: 900, padding: 0, marginBottom: 14, cursor: 'pointer', pointerEvents: 'auto' },
     item: (on) => ({ ...col, width: 88, height: 74, border: 0, background: 'none', color: on ? 'var(--amber)' : 'var(--text)', justifyContent: 'center', gap: 4, cursor: 'pointer', pointerEvents: 'auto' }),
+  },
+  window: { // the navigation is a bar at the bottom
+    bg: '#3a2f2a', pill: 'var(--panel)', stroke: 1.6, label: { fontSize: 16, fontWeight: 500 }, small: 13, title: { fontWeight: 600, fontSize: 34 }, clock: { fontSize: 28, fontWeight: 400 },
+    cols: '1fr', bar: true, side: 40, bottom: 100,
+    nav: { flexDirection: 'row', gap: 2, position: 'absolute', zIndex: 1, bottom: 14, left: '50%', transform: 'translateX(-50%)', padding: 5, borderRadius: 32, background: 'var(--panel)', border: '1px solid var(--edge)' },
+    logo: { width: 52, height: 52, borderRadius: '50%', border: 0, background: 'rgba(255,255,255,.2)', fontSize: 22, fontWeight: 600, padding: 0, cursor: 'pointer' },
+    item: (on) => ({ height: 52, padding: '0 18px', border: 0, borderRadius: 26, display: 'flex', alignItems: 'center', gap: 9, background: on ? 'var(--amber)' : 'transparent', color: on ? 'var(--on-amber)' : 'var(--text)', cursor: 'pointer' }),
   },
 };
 
@@ -121,7 +132,8 @@ function Shell() {
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: KIOSK ? '#14110f' : 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
       <div style={frame}>
-        <div dir="rtl" data-screen data-skin={skin} style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: K.bg, color: 'var(--text)', fontFamily: 'var(--sans)', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
+        <div dir="rtl" data-screen data-skin={skin} style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: K.bg, color: 'var(--text)', fontFamily: 'var(--sans)', display: 'grid', gridTemplateColumns: K.cols || '96px 1fr' }}>
+          {skin === 'window' && <Backdrop photo={full} />}
           <nav style={{ ...col, ...K.nav }}>
             <button onClick={() => setSaver('manual')} title="שומר מסך" style={K.logo}>G</button>
             {NAV.map((n) => { const on = s.screen === n.id; return (
@@ -129,11 +141,11 @@ function Shell() {
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={K.stroke} strokeLinecap="round" strokeLinejoin="round"><path d={n.d} /></svg>
                 {s.navLabels && <span style={K.label}>{n.label}</span>}
               </button>); })}
-            {!(full && skin === 'house') && <div style={{ flex: 1 }} />}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: K.small, color: 'var(--faint)', ...(full && skin === 'house' ? { flexDirection: 'row', marginTop: 6 } : {}) }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: connCol }} />{connLabel}</div>
+            {!K.bar && !(full && skin === 'house') && <div style={{ flex: 1 }} />}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: K.small, color: 'var(--faint)', ...(K.bar ? { flexDirection: 'row', gap: 6, padding: '0 14px 0 16px' } : full && skin === 'house' ? { flexDirection: 'row', marginTop: 6 } : {}) }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: connCol }} />{connLabel}</div>
           </nav>
-          <main style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-            {!full && <header style={{ height: 84, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px' }}>
+          <main style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, ...(K.bar ? { position: 'relative' } : {}) }}>
+            {!full && <header style={{ height: 84, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `0 ${K.side || 32}px` }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {plain && <span style={{ fontSize: 12, letterSpacing: '.22em', color: '#a89c8f', direction: 'ltr', textAlign: 'right' }}>GOLAN SMART HOME</span>}
                 <h1 style={{ margin: 0, fontFamily: serif, ...K.title, lineHeight: 1.1 }}>{nav.title}</h1>
@@ -148,7 +160,7 @@ function Shell() {
                 <div style={{ fontFamily: mono, ...K.clock, direction: 'ltr', minWidth: 72, textAlign: 'left' }}>{time}</div>
               </div>
             </header>}
-            <section style={full ? { position: 'absolute', inset: 0 } : { flex: 1, minHeight: 0, padding: '0 32px 28px', position: 'relative' }}>
+            <section style={full ? { position: 'absolute', inset: 0 } : { flex: 1, minHeight: 0, padding: `0 ${K.side || 32}px ${K.bottom || 28}px`, position: 'relative' }}>
               <Screen now={now} openSaver={() => { setFigFail(false); setSaver('manual'); }} />
             </section>
           </main>

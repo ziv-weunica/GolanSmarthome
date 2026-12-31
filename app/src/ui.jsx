@@ -4,7 +4,7 @@ export const mono = 'var(--mono)', serif = 'var(--serif)'; // set per skin in st
 export const sel = (on) => ({ border: on ? 'rgba(var(--amber-c),.6)' : 'rgba(var(--line-c),.08)', bg: on ? 'rgba(var(--amber-c),.14)' : 'var(--panel)' });
 export const chip = (on) => ({ border: on ? AMBER : 'rgba(var(--line-c),.14)', bg: on ? AMBER : 'transparent', color: on ? 'var(--on-amber)' : 'var(--text)' });
 export const Switch = ({ on, onClick, label }) => (
-  <button role="switch" aria-checked={!!on} aria-label={label} onClick={onClick} style={{ width: 52, height: 30, borderRadius: 15, border: 0, padding: 3, display: 'flex', justifyContent: on ? 'flex-end' : 'flex-start', background: on ? AMBER : 'var(--off)', cursor: 'pointer', transition: 'background .2s' }}>
+  <button role="switch" aria-checked={!!on} aria-label={label} onClick={onClick} style={{ width: 52, height: 30, borderRadius: 15, border: 0, padding: 3, display: 'flex', justifyContent: on ? 'flex-end' : 'flex-start', background: on ? 'var(--switch,var(--amber))' : 'var(--off)', cursor: 'pointer', transition: 'background .2s' }}>
     <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#fff' }} />
   </button>
 );

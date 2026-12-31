@@ -66,7 +66,7 @@ export function LockPanel({ onClose }) {
   );
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(10,8,7,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: 440, borderRadius: 26, background: 'var(--panel)', padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 440, borderRadius: 26, background: 'var(--sheet,var(--panel))', padding: '26px 28px', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ width: 60, height: 60, borderRadius: 18, background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><NukiRing kind={lock ? kind : 'error'} size={40} /></span>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>

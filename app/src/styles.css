@@ -5,7 +5,12 @@
 [data-skin=mono] main :not([data-dot]){border-radius:0 !important}
 [data-skin=mono] main :is(h1,h2){font-weight:900 !important}
 [data-skin=mono] .photo{filter:grayscale(1) contrast(1.12)}
-:is([data-skin=house],[data-skin=mono]) :is(button,[role=slider],[type=range]):focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+:root{--edge:transparent}
+[data-skin=window]{--amber:#fff;--amber2:#ffe3c4;--amber-c:255,255,255;--panel:rgba(255,255,255,.13);--edge:rgba(255,255,255,.24);--raised:rgba(255,255,255,.17);--sheet:#352b28;--switch:#f08a2c;--on-amber:#3a1c0c;--text:#fff;--bright:#fff;--soft:#fff1e2;--muted:#fff1e2;--faint:#f3e4d5;--fainter:#eadaca;--off:rgba(255,255,255,.3);--line-c:255,255,255;--shade-c:34,22,16;--sans:Heebo,Rubik,sans-serif;--serif:var(--sans);--mono:var(--sans)}
+[data-skin=window] input::placeholder{color:var(--soft);opacity:.85}
+[data-skin=window] main h2{font-weight:600 !important}
+[data-skin=window] .tl span{color:inherit !important}
+:is([data-skin=house],[data-skin=mono],[data-skin=window]) :is(button,[role=slider],[type=range]):focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 html,body{margin:0;height:100%;background:#0b0a09;overflow:hidden}
 *{box-sizing:border-box}
 a{color:#f0a04b;text-decoration:none}a:hover{color:#f6c38a}
@@ -17,3 +22,5 @@ input[type=range]{-webkit-appearance:none;appearance:none}
 @keyframes ringpulse{from{opacity:1}to{opacity:.35}}
 @keyframes herofade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes photofade{from{opacity:0}to{opacity:1}}
+/* Large digits reach outside their line: never over the buttons around them. */
+[data-fx=clock]{pointer-events:none}

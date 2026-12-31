@@ -21,6 +21,13 @@ const Mono = () => (
     <span style={{ padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 9 }}><b style={{ fontFamily: 'Heebo,Rubik,sans-serif', fontWeight: 900, fontSize: 25, lineHeight: 1, letterSpacing: '-.05em', color: '#fff' }}>14:26</b>
       {[0, 1, 2, 3].map((i) => <span key={i} style={{ height: 14, background: i === 1 ? '#ff4a2e' : 'none', borderTop: '1px solid #3c3c3c' }} />)}</span>
   </span>);
+const Pane = () => (
+  <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(200deg,#8a6636,#33211d 70%,#5a4552)', direction: 'ltr' }}>
+    <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', right: 0, top: 0, width: '70%', height: '84%', objectFit: 'cover', objectPosition: '50% 35%', maskImage: 'linear-gradient(to right,transparent,#000 36%),linear-gradient(to top,transparent,#000 28%)', WebkitMaskImage: 'linear-gradient(to right,transparent,#000 36%),linear-gradient(to top,transparent,#000 28%)', maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }} />
+    <span style={{ position: 'absolute', left: 12, top: 10, fontFamily: 'Heebo,Rubik,sans-serif', fontWeight: 200, fontSize: 30, lineHeight: 1, color: '#fff' }}>14:26</span>
+    <span style={{ position: 'absolute', left: 12, top: 52, width: 70, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>{[0, 1, 2, 3].map((i) => <span key={i} style={{ height: 16, borderRadius: 5, background: i === 1 ? '#fff' : 'rgba(255,255,255,.2)' }} />)}</span>
+    <span style={{ position: 'absolute', left: '25%', right: '25%', bottom: 8, height: 14, borderRadius: 7, background: 'rgba(255,255,255,.24)' }} />
+  </span>);
 
 export default function SkinAdmin() {
   const { s, A, house } = useHome();
@@ -57,6 +64,7 @@ export default function SkinAdmin() {
           ? <img src={pictureSrc(house.pack, 'nbase')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffc98a' }}><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg></span>)}
         {skin('mono', 'שחור לבן', 'שעון ענק, התמונות המשפחתיות בשחור לבן, ואדום אחד.', <Mono />)}
+        {skin('window', 'חלון', 'התמונה המשפחתית נמסה לתוך הצבעים שלה, והתפריט למטה.', <Pane />)}
         <span style={{ gridColumn: '1 / -1', fontSize: 14, color: '#a89c8f', lineHeight: 1.6 }}>העיצוב חל על כל המסכים חוץ מההגדרות. רק המראה משתנה, לא מה שהמערכת עושה.</span>
       </div>
       {on && <div style={card}>

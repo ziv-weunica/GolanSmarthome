@@ -93,8 +93,8 @@ export function createPlayer({ root, canvas, dimEl, shadows, parts }) {
       const C = hold(el.clock, screenBox(el.clock), '0 100%');
       const D = el.digits.map((d) => hold(d, () => ({ x: d.offsetLeft, y: 0, w: d.offsetWidth, h: d.offsetHeight })));
       const plan = clockPlan(el.digits.map((d) => d.textContent)); if (!plan) return;
-      // The clock comes to them: down to where they reach it, and to the middle when it stands at the right edge.
-      const home = { x: C.x, y: C.y }; C.x = Math.min(C.x, 540); const up = 480 - (C.y + C.h);
+      // The clock comes to them: down to where they reach it, and towards the middle when it stands at an edge.
+      const home = { x: C.x, y: C.y }; C.x = Math.max(300, Math.min(C.x, 540)); const up = 480 - (C.y + C.h);
       const [one, two] = plan.swaps.map((p) => p.map((i) => D[i])), F = plan.flip === null ? null : D[plan.flip], BIG = 1.5;
       enter(him, 1420, { h: 440 }); enter(her, -500, { h: 440 });
       const right = C.x + C.w * BIG + reach(him) + 6, left = C.x - reach(him) - 6;
