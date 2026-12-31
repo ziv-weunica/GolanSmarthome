@@ -11,7 +11,7 @@ import * as nuki from './nuki.js';
 import * as cloudPhotos from './photos.js';
 import { figuresPack } from './figures/pack.js';
 import { housePack } from './house/pack.js';
-import { skinNow } from './house/rules.js';
+import { skinNow } from './skins.js';
 import { REFRESH_MS, RETRY_MS, STALE_MS, parseWeather, weatherUrl } from './weather.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
 

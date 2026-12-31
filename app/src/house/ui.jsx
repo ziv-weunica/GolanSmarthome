@@ -14,9 +14,9 @@ export function Bar({ value, min = 0, step = 1, label, left, right, on = true, o
   const row = { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', fontSize: 16, fontWeight: 500, pointerEvents: 'none' };
   return (
     <div style={{ position: 'relative', height, borderRadius: 14, background: 'var(--raised)', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: '0 0 0 auto', width: value + '%', background: on ? 'var(--amber)' : 'var(--off)' }} />
+      <div style={{ position: 'absolute', inset: '0 0 0 auto', width: value + '%', background: on ? 'var(--fill,var(--amber))' : 'var(--off)' }} />
       <span style={row}><span>{right}</span><span>{left}</span></span>
-      {on && <span aria-hidden style={{ ...row, color: 'var(--on-amber)', clipPath: `inset(0 0 0 ${100 - value}%)` }}><span>{right}</span><span>{left}</span></span>}
+      {on && <span aria-hidden style={{ ...row, color: 'var(--on-fill,var(--on-amber))', clipPath: `inset(0 0 0 ${100 - value}%)` }}><span>{right}</span><span>{left}</span></span>}
       <Range label={label} min={min} step={step} value={value} onChange={onChange} inset="0" />
     </div>
   );

@@ -15,6 +15,12 @@ const Classic = () => (
     <span style={{ gridColumn: 2, gridRow: 1, borderRadius: 8, background: 'linear-gradient(180deg,#6d4f38,#1f1b18)', order: 1 }} /><span style={{ gridColumn: 1, gridRow: 1, borderRadius: 8, background: '#1f1b18' }} />
     <span style={{ gridColumn: '1 / 3', gridRow: 2, borderRadius: 8, background: '#1f1b18' }} /><span style={{ gridColumn: 3, gridRow: '1 / 3', borderRadius: 8, background: 'rgba(240,160,75,.35)' }} />
   </span>);
+const Mono = () => (
+  <span style={{ position: 'absolute', inset: 0, background: '#0c0c0c', display: 'grid', gridTemplateColumns: '1fr 80px', direction: 'ltr' }}>
+    <img src={`${import.meta.env.BASE_URL}assets/family-canal.jpeg`} alt="" style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'cover', filter: 'grayscale(1) contrast(1.12)' }} />
+    <span style={{ padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 9 }}><b style={{ fontFamily: 'Heebo,Rubik,sans-serif', fontWeight: 900, fontSize: 25, lineHeight: 1, letterSpacing: '-.05em', color: '#fff' }}>14:26</b>
+      {[0, 1, 2, 3].map((i) => <span key={i} style={{ height: 14, background: i === 1 ? '#ff4a2e' : 'none', borderTop: '1px solid #3c3c3c' }} />)}</span>
+  </span>);
 
 export default function SkinAdmin() {
   const { s, A, house } = useHome();
@@ -50,6 +56,7 @@ export default function SkinAdmin() {
         {skin('house', 'הבית', 'הדגם של הבית שלנו, עם תאורת המרפסת והתריס בזמן אמת.', house.pack
           ? <img src={pictureSrc(house.pack, 'nbase')} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffc98a' }}><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg></span>)}
+        {skin('mono', 'שחור לבן', 'שעון ענק, התמונות המשפחתיות בשחור לבן, ואדום אחד.', <Mono />)}
         <span style={{ gridColumn: '1 / -1', fontSize: 14, color: '#a89c8f', lineHeight: 1.6 }}>העיצוב חל על כל המסכים חוץ מההגדרות. רק המראה משתנה, לא מה שהמערכת עושה.</span>
       </div>
       {on && <div style={card}>

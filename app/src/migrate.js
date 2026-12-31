@@ -2,7 +2,8 @@
 // Drops the old server fields (ha, entity, liveCams); adds Shelly fields with defaults. Callers merge the result over DEFAULTS.
 import { sanitizeQuotes } from './quotes.js';
 import { sanitizePhotos } from './photos.js';
-import { SKINS, sanitizeHouse } from './house/rules.js';
+import { sanitizeHouse } from './house/rules.js';
+import { SKINS } from './skins.js';
 import { normMac } from './shelly.js';
 import { sanitizeScenes } from './scenes.js';
 import { CITIES, sanitizeSchedules } from './schedule.js';

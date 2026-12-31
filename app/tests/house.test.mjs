@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { between, glowOf, modelLight, modelShade, skinNow } from '../src/house/rules.js';
+import { between, glowOf, modelLight, modelShade } from '../src/house/rules.js';
+import { skinNow } from '../src/skins.js';
 import { NAMES, goodHouse } from '../src/house/pack.js';
 import { cmdUrl } from '../src/shelly.js';
 import { isDay } from '../src/schedule.js';
@@ -32,6 +33,8 @@ test('the skin waits for the model, and never touches Settings', () => {
   assert.equal(skinNow({ skin: 'house', screen: 'home' }, null), 'classic');
   assert.equal(skinNow({ skin: 'house', screen: 'settings' }, {}), 'classic');
   assert.equal(skinNow({ screen: 'home' }, {}), 'classic');
+  assert.equal(skinNow({ skin: 'mono', screen: 'home' }, null), 'mono'); // needs no file
+  assert.equal(skinNow({ skin: 'mono', screen: 'settings' }, null), 'classic');
 });
 test('model file check', () => {
   const p = { v: 'x', parts: { box: [810, 423, 1563, 1150], lamp: [1, 2], balcony: [1, 2], shutter: [1, 2], images: Object.fromEntries(NAMES.map((n) => [n, 'data:image/webp;base64,AA'])) } };
@@ -51,6 +54,6 @@ test('day and night by the sun', () => {
   assert.equal(isDay(new Date(2026, 5, 21, 0, 30)), false);
 });
 test('saved state: unknown skin and broken choices are dropped', () => {
-  assert.equal(migrate({ skin: 'house' }).skin, 'house'); assert.equal('skin' in migrate({ skin: 'zzz' }), false);
+  assert.equal(migrate({ skin: 'house' }).skin, 'house'); assert.equal(migrate({ skin: 'mono' }).skin, 'mono'); assert.equal('skin' in migrate({ skin: 'zzz' }), false);
   assert.deepEqual(migrate({ house: { light: 3, x: 1 } }).house, { light: 3, shade: null }); assert.equal('house' in migrate({ house: [] }), false);
 });

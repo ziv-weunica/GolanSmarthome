@@ -158,7 +158,7 @@ export default function Media() {
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,65fr) minmax(0,35fr)', gap: 18 }}>
       {s.mediaTab === 'spotify' ? <SpotifyNowPlaying sx={sx} /> : isTv ? <div style={{ display: 'flex', minHeight: 0 }}><TvPanel np={channels.logos[s.np.id] ? { ...s.np, logo: channels.logos[s.np.id] } : s.np} playing={s.playing} volume={s.volume} label={s.playing ? 'שידור חי · ' : 'מושהה · '} controls={controls} /></div> : (
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: 'var(--raised)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <img src={skin === 'house' ? pictureSrc(house.pack, 'living') : `${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: skin === 'house' ? '50% 0%' : '50% 18%' }} />
+        <img className="photo" src={skin === 'house' ? pictureSrc(house.pack, 'living') : `${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: skin === 'house' ? '50% 0%' : '50% 18%' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(var(--shade-c),.1) 0%,rgba(var(--shade-c),.55) 45%,rgba(var(--shade-c),.96) 100%)' }} />
         <div style={{ position: 'relative', padding: 28, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <span style={{ fontSize: 13, letterSpacing: '.12em', color: 'var(--amber2)' }}>{stateLabel}{info.kind}</span>

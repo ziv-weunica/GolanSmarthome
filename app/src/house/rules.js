@@ -21,7 +21,3 @@ export function between(open) {
 
 export const sanitizeHouse = (h) => (h && typeof h === 'object' && !Array.isArray(h)
   ? { light: h.light ?? null, shade: h.shade ?? null } : undefined);
-
-// The skin on screen now. Settings always keeps its own look, and without the model there is nothing to show.
-export const SKINS = [['classic', 'קלאסי'], ['house', 'הבית']];
-export const skinNow = (s, pack) => (s.skin === 'house' && pack && s.screen !== 'settings' ? 'house' : 'classic');
