@@ -9,7 +9,9 @@ import { dueRules } from './schedule.js';
 import * as spotify from './spotify.js';
 import * as nuki from './nuki.js';
 import * as cloudPhotos from './photos.js';
-import { fetchPack, keptPack } from './figures/pack.js';
+import { figuresPack } from './figures/pack.js';
+import { housePack } from './house/pack.js';
+import { skinNow } from './house/rules.js';
 import { REFRESH_MS, RETRY_MS, STALE_MS, parseWeather, weatherUrl } from './weather.js';
 import { canLan, isNative, takeLink } from './kiosk.js';
 
@@ -47,6 +49,32 @@ function reducer(s, a) {
     }
     default: return s;
   }
+}
+
+// A picture pack: the kept one at once, then checked at the server now and once a day. { pack, err, busy, refresh, load }
+function usePack(src, wanted, url, at) {
+  const [st, setSt] = useState({ pack: null, err: '', busy: false });
+  const act = useRef({ refresh() {}, load: async () => ({ ok: false, error: '' }) });
+  useEffect(() => {
+    if (!wanted) return undefined;
+    let stop = false, t = null, busy = false, pack = null;
+    const tick = async () => {
+      if (busy) return;
+      clearTimeout(t); const key = cloudPhotos.getKey();
+      if (!url || !key) { setSt({ pack, err: 'קודם מתחברים לשרת: מסך הבית ← מקור ← שירות הענן', busy: false }); return; }
+      busy = true; setSt((f) => ({ ...f, busy: true }));
+      const had = pack, r = await src.fetch(url, key, pack);
+      busy = false; if (stop) return;
+      if (r.ok && pack === had) pack = r.pack; // a file loaded meanwhile stays
+      setSt({ pack, err: r.ok ? '' : r.error, busy: false });
+      t = setTimeout(tick, r.ok ? 86400000 : 600000);
+    };
+    act.current = { refresh: tick, load: async (text) => { const r = await src.fromText(text); if (r.ok && !stop) { pack = r.pack; setSt((f) => ({ ...f, pack, err: '' })); } return r; } };
+    src.kept().then((p) => { if (stop) return; pack ||= p; if (pack) setSt((f) => ({ ...f, pack })); tick(); });
+    window.addEventListener('online', tick);
+    return () => { stop = true; clearTimeout(t); window.removeEventListener('online', tick); };
+  }, [wanted, url, at]); // eslint-disable-line
+  return { ...st, refresh: () => act.current.refresh(), load: (text) => act.current.load(text) };
 }
 
 export function HomeProvider({ children }) {
@@ -150,6 +178,7 @@ export function HomeProvider({ children }) {
   // Commands: the row's latest state is sent shortly after the last change (a dragged slider sends once).
   // Fire and forget: a device that doesn't answer is marked offline, nothing is thrown.
   const sendTimers = useRef({});
+  const stopRef = useRef({}); // when a shutter was last told to stop
   const prevRef = useRef({}); // row values before the first command of a burst, restored if it fails
   const send = (kindKey, id, before) => {
     if (!lan) return;
@@ -165,9 +194,11 @@ export function HomeProvider({ children }) {
       // Its IP now belongs to another device: send nothing (it would switch the wrong one), look for it instead.
       const there = macAtRef.current[row.ip];
       if (row.mac && there && there !== row.mac) { delete holdRef.current[k]; dispatch({ t: 'poll', p: { [key]: { [id]: revertPatch(prev) } } }); search(); return; }
+      const sentAt = Date.now();
       const kind = cover ? 'cover' : row.kind === 'switch' ? 'switch' : 'light';
       const gen = await genOf(row.ip);
       const r = gen ? await get(cmdUrl({ ip: row.ip, ch: row.ch, gen }, kind, cover ? { pos: row.pos } : { on: row.on, level: row.level })) : null;
+      if (stopRef.current[k] >= sentAt) return; // stopped meanwhile: the real position comes from the poll
       holdRef.current[k] = Date.now() + (cover ? HOLD_SHADE_MS : HOLD_LIGHT_MS);
       // Failed: show what the device most likely still does (the state before the command), marked offline.
       if (!r && !(k in prevRef.current)) dispatch({ t: 'poll', p: { [key]: { [id]: revertPatch(prev) } } });
@@ -308,29 +339,10 @@ export function HomeProvider({ children }) {
     return () => { stop = true; clearTimeout(t); window.removeEventListener('online', tick); cloudTick.current = async () => {}; };
   }, [cloudOn, cloudUrl, cloudAt]);
 
-  // The couple's pictures for the animated screensaver: kept on the tablet, checked at start and once a day.
-  const [figures, setFigures] = useState({ pack: null, err: '', busy: false });
-  const figTick = useRef(async () => {});
-  const figWanted = state.prefs?.saverKind === 'figures';
-  useEffect(() => {
-    if (!figWanted) return undefined;
-    let stop = false, t = null, busy = false, pack = null;
-    const tick = async () => {
-      if (busy) return;
-      clearTimeout(t); const key = cloudPhotos.getKey();
-      if (!cloudUrl || !key) { setFigures({ pack, err: 'קודם מתחברים לשרת: מסך הבית ← מקור ← שירות הענן', busy: false }); return; }
-      busy = true; setFigures((f) => ({ ...f, busy: true }));
-      const r = await fetchPack(cloudUrl, key, pack);
-      busy = false; if (stop) return;
-      if (r.ok) pack = r.pack;
-      setFigures({ pack, err: r.ok ? '' : r.error, busy: false });
-      t = setTimeout(tick, r.ok ? 86400000 : 600000);
-    };
-    figTick.current = tick;
-    keptPack().then((p) => { if (stop) return; pack = p; if (p) setFigures((f) => ({ ...f, pack: p })); tick(); });
-    window.addEventListener('online', tick);
-    return () => { stop = true; clearTimeout(t); window.removeEventListener('online', tick); figTick.current = async () => {}; };
-  }, [figWanted, cloudUrl, cloudAt]);
+  // Private picture packs (packs.js): the couple of the screensaver, and the model of our home for the "הבית" skin.
+  const figures = usePack(figuresPack, state.prefs?.saverKind === 'figures', cloudUrl, cloudAt);
+  const house = usePack(housePack, state.skin === 'house', cloudUrl, cloudAt);
+  const packRef = useRef({}); packRef.current = { figures, house };
 
   // Weather for the chosen city, every 30 min (sooner after a failure). A reading older than 3 h is hidden.
   const [weather, setWeather] = useState(null);
@@ -366,6 +378,19 @@ export function HomeProvider({ children }) {
         dispatch({ t: 'shade', id, p: { pos } });
         send('s:', id, { pos: x.pos });
       },
+      // Stops a moving shutter where it is; the next poll reads the real position.
+      async stopShade(id) {
+        const x = stRef.current.shades.find((y) => y.id === id), k = 's:' + id;
+        if (!x || !lan || !validIp(x.ip)) return;
+        clearTimeout(sendTimers.current[k]); delete prevRef.current[k];
+        const there = macAtRef.current[x.ip];
+        if (x.mac && there && there !== x.mac) { search(); return; }
+        stopRef.current[k] = Date.now();
+        const gen = await genOf(x.ip);
+        const r = gen ? await get(cmdUrl({ ip: x.ip, ch: x.ch, gen }, 'cover', { stop: true })) : null;
+        holdRef.current[k] = Date.now() + (r ? HOLD_LIGHT_MS : 0);
+        if (!r) dispatch({ t: 'poll', p: { shades: { [id]: { online: false } } } });
+      },
       allShades(pos) { stRef.current.shades.forEach((x) => A.setShade(x.id, pos)); },
       // The alarm is not connected to anything: local state only.
       setArmed(armed) { dispatch({ t: 'set', p: { armed } }); },
@@ -386,7 +411,9 @@ export function HomeProvider({ children }) {
       },
       refreshLock() { lockTick.current(); },
       refreshPhotos() { cloudTick.current(); },
-      refreshFigures() { figTick.current(); },
+      refreshFigures() { packRef.current.figures.refresh(); },
+      refreshHouse() { packRef.current.house.refresh(); },
+      houseFromFile: (text) => packRef.current.house.load(text),
       // Scenes (editable, see scenes.js): each device gets its own command, in parallel; one that fails doesn't stop the others.
       runScene(id) {
         const s = stRef.current, sc = (s.scenes || []).find((x) => x.id === id); if (!sc) return;
@@ -425,5 +452,5 @@ export function HomeProvider({ children }) {
     return A;
   }, []); // eslint-disable-line
 
-  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather, cloud, figures }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s: state, A: api, status, radio, lock, lockErr, weather, cloud, figures, house, skin: skinNow(state, house.pack) }}>{children}</Ctx.Provider>;
 }

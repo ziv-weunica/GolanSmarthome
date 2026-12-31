@@ -74,14 +74,14 @@ test('guessing codes gets blocked, per address', async () => {
   assert.equal((await from('2.2.2.2', F)).status, 200);
 });
 
-test('figures: only for the tablet, sent again only when they change', async () => {
-  assert.equal((await call('/api/figures', T)).status, 404);
-  await writeFile(join(dir, 'figures.json'), '{"a":{"x":1}}');
-  assert.equal((await call('/api/figures')).status, 401);
-  assert.equal((await call('/api/figures', F)).status, 403);
-  const got = await (await call('/api/figures', T)).json();
+for (const pack of ['figures', 'house']) test(`${pack}: only for the tablet, sent again only when it changes`, async () => {
+  assert.equal((await call(`/api/${pack}`, T)).status, 404);
+  await writeFile(join(dir, `${pack}.json`), '{"a":{"x":1}}');
+  assert.equal((await call(`/api/${pack}`)).status, 401);
+  assert.equal((await call(`/api/${pack}`, F)).status, 403);
+  const got = await (await call(`/api/${pack}`, T)).json();
   assert.deepEqual(got.parts, { a: { x: 1 } });
-  assert.deepEqual(await (await call(`/api/figures?have=${got.v}`, T)).json(), { v: got.v, same: true });
-  await writeFile(join(dir, 'figures.json'), '{"a":{"x":2}}');
-  assert.deepEqual((await (await call(`/api/figures?have=${got.v}`, T)).json()).parts, { a: { x: 2 } });
+  assert.deepEqual(await (await call(`/api/${pack}?have=${got.v}`, T)).json(), { v: got.v, same: true });
+  await writeFile(join(dir, `${pack}.json`), '{"a":{"x":2}}');
+  assert.deepEqual((await (await call(`/api/${pack}?have=${got.v}`, T)).json()).parts, { a: { x: 2 } });
 });

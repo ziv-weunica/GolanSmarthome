@@ -33,19 +33,15 @@ function useSpotifyNow(s) {
   return now;
 }
 
-export default function Home({ now }) {
-  const { s, A, lock, lockErr, radio, cloud } = useHome();
-  const slides = useSlides(s, cloud);
-  const quote = pickQuote(s.quotes, now, slides.step);
+export const greetingOf = (now) => { const h = now.getHours(); return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'; };
+
+// The status tiles and the lock panel's state: the same in every skin.
+export function useHomeTiles(now) {
+  const { s, lock, lockErr, radio } = useHome();
   const spNow = useSpotifyNow(s);
   const [lockOpen, setLockOpen] = useState(false);
   useEffect(() => { const f = (e) => { if (e.detail) setLockOpen(false); }; window.addEventListener('golan:saver', f); return () => window.removeEventListener('golan:saver', f); }, []);
-  const h = now.getHours();
-  const greeting = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
-  const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
-  const dateStr = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
   const np = npInfo(s.np);
-  const scenes = (s.scenes || []).filter((x) => x.show);
   const tiles = [
     { label: 'תאורה', value: shown(s.lights).filter((l) => l.on).length + ' דולקים', note: 'מתוך ' + shown(s.lights).length + ' גופי תאורה', nc: '#a89c8f', go: 'lights' },
     { label: 'תריסים', value: shown(s.shades).filter((x) => x.pos > 0).length + ' פתוחים', note: shadeScheduleText(s.schedules, s.scenes, now, s.city, 1) || 'ללא תזמון אוטומטי', nc: '#a89c8f', go: 'shades' },
@@ -57,6 +53,18 @@ export default function Home({ now }) {
   ];
   // Nuki lock configured (Settings → מנעול): its own tile, opening the lock panel.
   if (s.nuki?.lockId) tiles.push({ ...lockTile(lock, lockErr), open: () => setLockOpen(true) });
+  return { tiles, lockOpen, setLockOpen };
+}
+
+export default function Home({ now }) {
+  const { s, A, cloud } = useHome();
+  const slides = useSlides(s, cloud);
+  const quote = pickQuote(s.quotes, now, slides.step);
+  const { tiles, lockOpen, setLockOpen } = useHomeTiles(now);
+  const greeting = greetingOf(now);
+  const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dateStr = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const scenes = (s.scenes || []).filter((x) => x.show);
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.45fr 1fr', gridTemplateRows: 'minmax(0,1fr) 150px', gap: 18 }}>
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420' }}>

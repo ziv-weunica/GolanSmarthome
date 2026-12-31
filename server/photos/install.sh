@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 # Installs or updates the family photos service on the server. Run there (needs docker and the running Caddy):
-#   bash install.sh photos.example.com [figures.json]
-# figures.json: the pictures for the animated screensaver (private: never in the repo).
+#   bash install.sh photos.example.com [figures.json] [house.json]
+# figures.json: the pictures for the animated screensaver; house.json: the model of the home for the "הבית" skin
+# (private: never in the repo). Files not given stay as they are on the server.
 # Safe to run again: keeps the codes and the photos. Caddy's file is backed up, and put back if the change is refused.
 set -euo pipefail
 SITE="${1:-}"
-[[ "$SITE" =~ ^[A-Za-z0-9.-]+\.[A-Za-z0-9-]+$ ]] || { echo "usage: bash install.sh <host name> [figures.json]"; exit 1; }
-FIGURES="${2:-}"
-[ -z "$FIGURES" ] || [ -s "$FIGURES" ] || { echo "file not found: $FIGURES"; exit 1; }
+[[ "$SITE" =~ ^[A-Za-z0-9.-]+\.[A-Za-z0-9-]+$ ]] || { echo "usage: bash install.sh <host name> [figures.json] [house.json]"; exit 1; }
+shift
+PACKS=()   # "name=file"
+for F in "$@"; do
+  [ -s "$F" ] || { echo "file not found: $F"; exit 1; }
+  case "$(basename "$F")" in
+    figures*.json) PACKS+=("figures=$F") ;;
+    house*.json) PACKS+=("house=$F") ;;
+    *) echo "unknown file (expected figures.json or house.json): $F"; exit 1 ;;
+  esac
+done
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${PHOTOS_DIR:-/opt/apps/photos}"
 CADDY_DIR="${CADDY_DIR:-/opt/apps/caddy}"
@@ -18,7 +27,7 @@ $SUDO mkdir -p "$DIR/data"
 if [ "$SRC" != "$DIR" ]; then
   $SUDO cp -r "$SRC"/{server.js,package.json,package-lock.json,Dockerfile,.dockerignore,docker-compose.yml,install.sh,public} "$DIR/"
 fi
-[ -z "$FIGURES" ] || $SUDO cp "$FIGURES" "$DIR/data/figures.json"
+for P in ${PACKS[@]+"${PACKS[@]}"}; do $SUDO cp "${P#*=}" "$DIR/data/${P%%=*}.json"; done
 $SUDO chown -R 1000:1000 "$DIR/data"   # "node" in the container
 
 # Codes: made once, here, and never sent anywhere. No look-alike characters (0/o, 1/l).

@@ -5,7 +5,7 @@ import { serif } from '../ui.jsx';
 import { applyTvPrefs, groupsOf, loadChannels, readChannels, readLogos } from '../tv.js';
 
 const norm = (x) => String(x || '').toLowerCase();
-const muted = { fontSize: 14, color: '#8d8177' };
+const muted = { fontSize: 14, color: 'var(--faint)' };
 
 // Channels of the M3U playlist set in Settings (cached for a day). state: 'none' | 'loading' | 'ok' | 'error'.
 export function useChannels(src) {
@@ -34,9 +34,9 @@ export function useVisibleChannels(s) {
 }
 
 export const Logo = ({ c, size }) => (
-  <span style={{ position: 'relative', width: size, height: size, flex: 'none', borderRadius: 12, overflow: 'hidden', background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: size * 0.42, color: AMBER }}>
+  <span style={{ position: 'relative', width: size, height: size, flex: 'none', borderRadius: 12, overflow: 'hidden', background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: size * 0.42, color: AMBER }}>
     {(c.name || '?')[0]}
-    {c.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#2a2420', padding: 4, boxSizing: 'border-box' }} />}
+    {c.logo && <img src={c.logo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: 'var(--raised)', padding: 4, boxSizing: 'border-box' }} />}
   </span>);
 
 // Media → טלוויזיה: the playlist's channels, with search and group chips. A tap plays the channel in the media card.
@@ -45,18 +45,18 @@ export function TvTab({ item, channels, playChannel }) {
   const [q, setQ] = useState('');
   const [g, setG] = useState('');
   if (!s.tvM3u) return (
-    <div style={{ borderRadius: 18, border: '1px solid rgba(255,240,225,.12)', padding: '18px 20px', fontSize: 15, lineHeight: 1.6, color: '#d9cfc4', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+    <div style={{ borderRadius: 18, border: '1px solid rgba(var(--line-c),.12)', padding: '18px 20px', fontSize: 15, lineHeight: 1.6, color: 'var(--soft)', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
       <span>עדיין לא הוגדרה רשימת ערוצים. בהגדרות → ערוצים מוסיפים קישור לרשימת M3U, או טוענים קובץ מהטאבלט (M3U, או קובץ טקסט עם שורה לכל ערוץ: שם, קישור).</span>
-      <button onClick={() => A.go('settings')} style={{ height: 40, padding: '0 18px', borderRadius: 20, border: 0, background: AMBER, color: '#14110f', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>להגדרות</button>
+      <button onClick={() => A.go('settings')} style={{ height: 40, padding: '0 18px', borderRadius: 20, border: 0, background: AMBER, color: 'var(--on-amber)', fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>להגדרות</button>
     </div>);
   const groups = groupsOf(channels.list);
   const list = channels.list.filter((c) => (!g || c.group === g) && (!q || norm(c.name).includes(norm(q)) || norm(c.group).includes(norm(q))));
-  const chipStyle = (on) => ({ flex: 'none', height: 32, padding: '0 12px', borderRadius: 16, border: `1px solid ${on ? 'rgba(240,160,75,.6)' : 'rgba(255,240,225,.12)'}`, background: on ? 'rgba(240,160,75,.16)' : 'transparent', color: on ? '#f6c38a' : '#d9cfc4', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' });
+  const chipStyle = (on) => ({ flex: 'none', height: 32, padding: '0 12px', borderRadius: 16, border: `1px solid ${on ? 'rgba(var(--amber-c),.6)' : 'rgba(var(--line-c),.12)'}`, background: on ? 'rgba(var(--amber-c),.16)' : 'transparent', color: on ? 'var(--amber2)' : 'var(--soft)', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' });
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ flex: 'none', display: 'flex', gap: 10, alignItems: 'center' }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש ערוץ…" style={{ flex: 1, minWidth: 0, height: 42, borderRadius: 14, border: '1px solid rgba(255,240,225,.12)', background: '#1f1b18', color: '#f4ede4', padding: '0 14px', font: 'inherit', fontSize: 15 }} />
-        <span style={{ fontSize: 13, color: '#a89c8f', whiteSpace: 'nowrap' }}>{channels.list.length} ערוצים</span>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש ערוץ…" style={{ flex: 1, minWidth: 0, height: 42, borderRadius: 14, border: '1px solid rgba(var(--line-c),.12)', background: 'var(--panel)', color: 'var(--text)', padding: '0 14px', font: 'inherit', fontSize: 15 }} />
+        <span style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{channels.list.length} ערוצים</span>
       </div>
       {groups.length > 1 && (
         <div style={{ flex: 'none', display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
@@ -73,11 +73,11 @@ export function TvTab({ item, channels, playChannel }) {
             {list.map((c) => {
               const on = s.np.kind === 'tv' && s.np.url === c.url;
               return (
-                <button key={c.id} onClick={() => playChannel(c)} style={{ ...item(on), height: 64, borderRadius: 16, padding: '0 8px 0 12px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'right', color: '#f4ede4', font: 'inherit' }}>
+                <button key={c.id} onClick={() => playChannel(c)} style={{ ...item(on), height: 64, borderRadius: 16, padding: '0 8px 0 12px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'right', color: 'var(--text)', font: 'inherit' }}>
                   <Logo c={c} size={44} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
-                    {c.group && <span style={{ fontSize: 12, color: '#a89c8f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.group}</span>}
+                    {c.group && <span style={{ fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.group}</span>}
                   </span>
                 </button>);
             })}
@@ -131,18 +131,18 @@ function WebTvPanel({ np, playing, volume, label, controls }) {
         onPlaying={() => { setVs('playing'); setErr(''); }} onWaiting={() => setVs('loading')} onError={onErr}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
       {vs !== 'playing' && (
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40, textAlign: 'center', color: vs === 'error' ? '#f3b1ab' : '#a89c8f', fontSize: 16 }}>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40, textAlign: 'center', color: vs === 'error' ? '#f3b1ab' : 'var(--muted)', fontSize: 16 }}>
           {vs === 'error' ? err : playing ? 'טוען שידור…' : ''}
         </div>)}
       <button title={full ? 'יציאה ממסך מלא' : 'מסך מלא'} onClick={(e) => { e.stopPropagation(); setFull(!full); setShow(true); }}
-        style={{ position: 'absolute', top: 16, left: 16, width: 44, height: 44, borderRadius: 12, border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.55)', color: '#f4ede4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: show ? 1 : 0, transition: 'opacity .3s' }}>
+        style={{ position: 'absolute', top: 16, left: 16, width: 44, height: 44, borderRadius: 12, border: '1px solid rgba(var(--line-c),.25)', background: 'rgba(var(--shade-c),.55)', color: 'var(--text)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: show ? 1 : 0, transition: 'opacity .3s' }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={full ? EXIT_D : FULL_D} /></svg>
       </button>
       <div style={{ position: 'relative', padding: full ? '28px 40px 32px' : 24, display: 'flex', flexDirection: 'column', gap: 14, background: 'linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.75) 45%,rgba(0,0,0,.9) 100%)', opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none', transition: 'opacity .3s' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Logo c={np} size={48} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{state}טלוויזיה{np.group ? ' · ' + np.group : ''}</span>
+            <span style={{ fontSize: 13, letterSpacing: '.12em', color: 'var(--amber2)' }}>{state}טלוויזיה{np.group ? ' · ' + np.group : ''}</span>
             <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 32, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{np.name}</h2>
           </div>
         </div>
@@ -201,21 +201,21 @@ function NativeTvPanel({ np, playing, volume, label, controls }) {
   }); // every render: cheap, and the box can move when the layout changes
   const state = vs === 'error' ? 'לא זמין · ' : playing && vs === 'loading' ? 'מתחבר לשידור… · ' : label;
   const status = vs === 'playing' ? '' : vs === 'error' ? err : playing ? 'טוען שידור…' : 'מושהה';
-  const msg = (extra) => <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', justifyContent: 'center', padding: 30, textAlign: 'center', color: vs === 'error' ? '#f3b1ab' : '#a89c8f', fontSize: 16 }}>{status}{extra}</div>;
+  const msg = (extra) => <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', justifyContent: 'center', padding: 30, textAlign: 'center', color: vs === 'error' ? '#f3b1ab' : 'var(--muted)', fontSize: 16 }}>{status}{extra}</div>;
   const fullBtn = (
     <button title={full ? 'יציאה ממסך מלא' : 'מסך מלא'} onClick={() => setFull(!full)}
-      style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.55)', color: '#f4ede4', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: 44, height: 44, flex: 'none', borderRadius: 12, border: '1px solid rgba(var(--line-c),.25)', background: 'rgba(var(--shade-c),.55)', color: 'var(--text)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={full ? EXIT_D : FULL_D} /></svg>
     </button>);
   return (
     <div style={{ position: 'relative', flex: 1, borderRadius: 24, overflow: 'hidden', background: '#000', display: 'flex', flexDirection: 'column' }}>
       {/* The native video sits exactly over this box (it can't be covered by the page, so nothing is drawn over it). */}
       <div ref={box} style={{ position: 'relative', flex: 1, minHeight: 0, background: '#000' }}>{!full && status && msg()}</div>
-      <div style={{ padding: '18px 24px 22px', display: 'flex', flexDirection: 'column', gap: 14, background: '#14110f' }}>
+      <div style={{ padding: '18px 24px 22px', display: 'flex', flexDirection: 'column', gap: 14, background: 'var(--on-amber)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Logo c={np} size={48} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{state}טלוויזיה{np.group ? ' · ' + np.group : ''}</span>
+            <span style={{ fontSize: 13, letterSpacing: '.12em', color: 'var(--amber2)' }}>{state}טלוויזיה{np.group ? ' · ' + np.group : ''}</span>
             <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 30, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{np.name}</h2>
           </div>
           {fullBtn}
@@ -223,6 +223,6 @@ function NativeTvPanel({ np, playing, volume, label, controls }) {
         {controls}
       </div>
       {/* Full screen: black page under the native video; shows the status while there is no picture. A tap on the video exits. */}
-      {full && <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000' }}>{msg(<button onClick={() => setFull(false)} style={{ height: 40, padding: '0 18px', borderRadius: 20, border: '1px solid rgba(255,240,225,.25)', background: 'transparent', color: '#f4ede4', fontSize: 15, cursor: 'pointer' }}>יציאה ממסך מלא</button>)}</div>}
+      {full && <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: '#000' }}>{msg(<button onClick={() => setFull(false)} style={{ height: 40, padding: '0 18px', borderRadius: 20, border: '1px solid rgba(var(--line-c),.25)', background: 'transparent', color: 'var(--text)', fontSize: 15, cursor: 'pointer' }}>יציאה ממסך מלא</button>)}</div>}
     </div>);
 }

@@ -1,3 +1,7 @@
+/* Skins: the colours and fonts of the shared screens. :root is the classic look (and always the Settings screen). */
+:root{--amber:#f0a04b;--amber2:#f6c38a;--amber-c:240,160,75;--panel:#1f1b18;--raised:#2a2420;--on-amber:#14110f;--text:#f4ede4;--bright:#e9dfd3;--soft:#d9cfc4;--muted:#a89c8f;--faint:#8d8177;--fainter:#6b625a;--off:#3a332d;--line-c:255,240,225;--shade-c:20,17,15;--serif:'Frank Ruhl Libre',serif;--mono:'IBM Plex Mono',monospace;--sans:Rubik,sans-serif}
+[data-skin=house]{--amber:#ffc98a;--amber2:#ffdcb4;--amber-c:255,201,138;--panel:rgba(16,20,29,.88);--raised:#262b37;--on-amber:#1c1206;--text:#fff;--bright:#e6eaf3;--soft:#dfe4ee;--muted:#b9c1d2;--faint:#98a1b4;--fainter:#7e879a;--off:#3a4152;--line-c:214,226,255;--shade-c:5,7,12;--sans:'IBM Plex Sans Hebrew',Rubik,sans-serif;--serif:var(--sans);--mono:var(--sans)}
+[data-skin=house] :is(button,[role=slider]):focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 html,body{margin:0;height:100%;background:#0b0a09;overflow:hidden}
 *{box-sizing:border-box}
 a{color:#f0a04b;text-decoration:none}a:hover{color:#f6c38a}

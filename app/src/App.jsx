@@ -12,6 +12,8 @@ import Settings from './screens/Settings.jsx';
 import FiguresSaver from './screens/FiguresSaver.jsx';
 import PinGate from './screens/PinGate.jsx';
 import { weatherText } from './weather.js';
+import HouseHome from './house/HouseHome.jsx';
+import { HouseLights, HouseShades } from './house/HouseDevices.jsx';
 
 const KIOSK = isKiosk();
 const CLOUD = 'M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z';
@@ -32,6 +34,9 @@ const CONN = { web: ['מקומי', '#8d8177'], none: ['מקומי', '#8d8177'], 
 // Settings is behind the PIN lock; leaving it unmounts the gate, which locks it again.
 const LockedSettings = (props) => <PinGate><Settings {...props} /></PinGate>;
 const SCREENS = { home: Home, media: Media, lights: Lights, shades: Shades, cams: Cams, settings: LockedSettings };
+
+// The "הבית" skin has its own home, lights and shutters; the other screens only change colours and font (styles.css).
+const HOUSE = { ...SCREENS, home: HouseHome, lights: HouseLights, shades: HouseShades };
 
 function Saver({ now, onClose }) {
   const { s, weather } = useHome();
@@ -56,7 +61,8 @@ function Saver({ now, onClose }) {
 }
 
 function Shell() {
-  const { s, A, status, weather, figures } = useHome();
+  const { s, A, status, weather, figures, skin } = useHome();
+  const hs = skin === 'house', full = hs && s.screen === 'home'; // full: the home screen takes the whole display
   const [now, setNow] = useState(new Date());
   const [scale, setScale] = useState(1);
   const [saver, setSaver] = useState(''); // '' | 'auto' | 'manual'
@@ -89,7 +95,8 @@ function Shell() {
     return () => { clearTimeout(t); window.removeEventListener('pointerdown', reset); };
   }, [s.prefs.saverAuto, s.prefs.saverDelay, saver, tvOn]);
 
-  const Screen = SCREENS[s.screen] || Home;
+  const Screen = (hs ? HOUSE : SCREENS)[s.screen] || (hs ? HouseHome : Home);
+  const pill = hs ? 'var(--panel)' : '#1f1b18';
   const nav = NAV.find((n) => n.id === s.screen) || NAV[0];
   const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
   const [connLabel, connCol] = CONN[status] || CONN.web;
@@ -99,34 +106,34 @@ function Shell() {
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: KIOSK ? '#14110f' : 'radial-gradient(ellipse at 50% 40%,#1d1916 0%,#0b0a09 70%)' }}>
       <div style={frame}>
-        <div dir="rtl" data-screen style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: '#14110f', color: '#f4ede4', fontFamily: 'Rubik,sans-serif', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
-          <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '22px 0 18px', background: '#100d0b', borderLeft: '1px solid rgba(255,240,225,.06)' }}>
-            <button onClick={() => setSaver('manual')} title="שומר מסך" style={{ width: 52, height: 52, borderRadius: 16, border: '1px solid rgba(240,160,75,.45)', background: 'linear-gradient(160deg,#2b2017,#16110d)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18, cursor: 'pointer', fontFamily: serif, fontSize: 30, fontWeight: 500, color: AMBER, lineHeight: 1 }}>G</button>
+        <div dir="rtl" data-screen data-skin={skin} style={{ position: 'relative', width: 1280, height: 800, borderRadius: KIOSK ? 0 : 22, overflow: 'hidden', background: hs ? '#04060c' : '#14110f', color: 'var(--text)', fontFamily: 'var(--sans)', display: 'grid', gridTemplateColumns: '96px 1fr' }}>
+          <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', ...(hs ? { gap: 2, padding: '16px 0 12px', position: 'relative', zIndex: 1, pointerEvents: 'none' } : { gap: 6, padding: '22px 0 18px', background: '#100d0b', borderLeft: '1px solid rgba(255,240,225,.06)' }) }}>
+            <button onClick={() => setSaver('manual')} title="שומר מסך" style={hs ? { width: 50, height: 50, borderRadius: '50%', border: '1px solid var(--amber)', background: 'none', color: 'var(--amber)', fontSize: 23, fontWeight: 300, marginBottom: 4, cursor: 'pointer', pointerEvents: 'auto' } : { width: 52, height: 52, borderRadius: 16, border: '1px solid rgba(240,160,75,.45)', background: 'linear-gradient(160deg,#2b2017,#16110d)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18, cursor: 'pointer', fontFamily: serif, fontSize: 30, fontWeight: 500, color: AMBER, lineHeight: 1 }}>G</button>
             {NAV.map((n) => { const on = s.screen === n.id; return (
-              <button key={n.id} onClick={() => A.go(n.id)} style={{ width: 76, padding: '10px 0 8px', border: 0, borderRadius: 16, background: on ? 'rgba(240,160,75,.14)' : 'transparent', color: on ? AMBER : '#a89c8f', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', transition: 'background .2s' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={n.d} /></svg>
-                {s.navLabels && <span style={{ fontSize: 13, fontWeight: 500 }}>{n.label}</span>}
+              <button key={n.id} onClick={() => A.go(n.id)} style={hs ? { width: 84, height: 55, border: 0, background: 'none', color: on ? 'var(--amber)' : 'var(--soft)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', pointerEvents: 'auto' } : { width: 76, padding: '10px 0 8px', border: 0, borderRadius: 16, background: on ? 'rgba(240,160,75,.14)' : 'transparent', color: on ? AMBER : '#a89c8f', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer', transition: 'background .2s' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={hs ? 1.3 : 1.6} strokeLinecap="round" strokeLinejoin="round"><path d={n.d} /></svg>
+                {s.navLabels && <span style={{ fontSize: hs ? 15 : 13, fontWeight: hs ? 400 : 500 }}>{n.label}</span>}
               </button>); })}
-            <div style={{ flex: 1 }} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 11, color: '#8d8177' }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: connCol }} />{connLabel}</div>
+            {!full && <div style={{ flex: 1 }} />}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: hs ? 13 : 11, color: 'var(--faint)', ...(full ? { flexDirection: 'row', marginTop: 6 } : {}) }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: connCol }} />{connLabel}</div>
           </nav>
           <main style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-            <header style={{ height: 84, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px' }}>
+            {!full && <header style={{ height: 84, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 12, letterSpacing: '.22em', color: '#a89c8f', direction: 'ltr', textAlign: 'right' }}>GOLAN SMART HOME</span>
-                <h1 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 32, lineHeight: 1.1 }}>{nav.title}</h1>
+                {!hs && <span style={{ fontSize: 12, letterSpacing: '.22em', color: '#a89c8f', direction: 'ltr', textAlign: 'right' }}>GOLAN SMART HOME</span>}
+                <h1 style={{ margin: 0, fontFamily: serif, fontWeight: hs ? 300 : 500, fontSize: 32, lineHeight: 1.1 }}>{nav.title}</h1>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <button onClick={() => A.setArmed(!s.armed)} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, border: `1px solid ${s.armed ? 'rgba(229,83,75,.5)' : 'transparent'}`, background: s.armed ? 'rgba(229,83,75,.12)' : '#1f1b18', cursor: 'pointer', fontSize: 14 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}<span style={{ fontSize: 11, color: '#8d8177' }}>· לא מחובר</span>
+                <button onClick={() => A.setArmed(!s.armed)} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, border: `1px solid ${s.armed ? 'rgba(229,83,75,.5)' : 'transparent'}`, background: s.armed ? 'rgba(229,83,75,.12)' : pill, cursor: 'pointer', fontSize: 14 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.armed ? '#e5534b' : '#7fc49a' }} />{s.armed ? 'אזעקה דרוכה' : 'אזעקה מנוטרלת'}<span style={{ fontSize: hs ? 13 : 11, color: 'var(--faint)' }}>· לא מחובר</span>
                 </button>
-                {weather && <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, background: '#1f1b18', fontSize: 14, color: '#d9cfc4' }}>
+                {weather && <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px', borderRadius: 20, background: pill, fontSize: 14, color: 'var(--soft)' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={AMBER} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={WEATHER_ICONS[weather.icon]} /></svg>{weatherText(weather)}
                 </div>}
                 <div style={{ fontFamily: mono, fontSize: 22, fontWeight: 500, direction: 'ltr', minWidth: 72, textAlign: 'left' }}>{time}</div>
               </div>
-            </header>
-            <section style={{ flex: 1, minHeight: 0, padding: '0 32px 28px', position: 'relative' }}>
+            </header>}
+            <section style={full ? { position: 'absolute', inset: 0 } : { flex: 1, minHeight: 0, padding: '0 32px 28px', position: 'relative' }}>
               <Screen now={now} openSaver={() => { setFigFail(false); setSaver('manual'); }} />
             </section>
           </main>

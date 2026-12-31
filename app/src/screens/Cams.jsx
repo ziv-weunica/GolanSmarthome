@@ -5,7 +5,7 @@ import { mono, NoneShown } from '../ui.jsx';
 
 // The design's placeholder crop.
 const bg = (c) => ({ backgroundImage: `url(${c.src})`, backgroundSize: c.size, backgroundPosition: c.pos });
-const glass = { height: 44, padding: '0 18px', borderRadius: 22, border: 0, background: 'rgba(20,17,15,.7)', backdropFilter: 'blur(8px)', fontSize: 14, cursor: 'pointer' };
+const glass = { height: 44, padding: '0 18px', borderRadius: 22, border: 0, background: 'rgba(var(--shade-c),.7)', backdropFilter: 'blur(8px)', fontSize: 14, cursor: 'pointer' };
 
 // Cache-buster so the snapshot image is fetched again on every refresh.
 const snapSrc = (url, tick) => url + (url.includes('?') ? '&' : '?') + 't=' + tick;
@@ -41,7 +41,7 @@ export default function Cams({ now }) {
           </div>
           <div style={{ position: 'absolute', bottom: 18, right: 20, display: 'flex', gap: 8 }}>
             <button style={glass}>דבר באינטרקום</button><button style={glass}>צילום מסך</button>
-            <button style={{ ...glass, background: AMBER, color: '#14110f', fontWeight: 500 }}>פתח שער</button>
+            <button style={{ ...glass, background: AMBER, color: 'var(--on-amber)', fontWeight: 500 }}>פתח שער</button>
           </div>
         </div>
         <div style={{ height: 120, flex: 'none', display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10 }}>
@@ -51,17 +51,17 @@ export default function Cams({ now }) {
             </button>))}
         </div>
       </div>
-      <div style={{ borderRadius: 22, background: '#1f1b18', padding: 20, display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>אירועים היום</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>{EVENTS.length}</span></div>
+      <div style={{ borderRadius: 22, background: 'var(--panel)', padding: 20, display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>אירועים היום</h3><span style={{ fontSize: 13, color: 'var(--muted)' }}>{EVENTS.length}</span></div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {EVENTS.map((e) => (
-            <div key={e.t} style={{ display: 'grid', gridTemplateColumns: '52px 1fr', gap: 12, padding: '14px 0', borderBottom: '1px solid rgba(255,240,225,.07)' }}>
+            <div key={e.t} style={{ display: 'grid', gridTemplateColumns: '52px 1fr', gap: 12, padding: '14px 0', borderBottom: '1px solid rgba(var(--line-c),.07)' }}>
               <span style={{ fontFamily: mono, fontSize: 14, color: AMBER, direction: 'ltr', textAlign: 'right' }}>{e.t}</span>
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span style={{ fontSize: 15 }}>{e.e}</span><span style={{ fontSize: 13, color: '#a89c8f' }}>{e.cam}</span></span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span style={{ fontSize: 15 }}>{e.e}</span><span style={{ fontSize: 13, color: 'var(--muted)' }}>{e.cam}</span></span>
             </div>))}
         </div>
         <div style={{ flex: 1 }} />
-        <div style={{ borderRadius: 16, background: '#2a2420', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}><span style={{ fontSize: 13, color: '#a89c8f' }}>הקלטה בענן</span><span style={{ fontSize: 15 }}>30 יום · {cams.length} מצלמות פעילות</span></div>
+        <div style={{ borderRadius: 16, background: 'var(--raised)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}><span style={{ fontSize: 13, color: 'var(--muted)' }}>הקלטה בענן</span><span style={{ fontSize: 15 }}>30 יום · {cams.length} מצלמות פעילות</span></div>
       </div>
     </div>
   );

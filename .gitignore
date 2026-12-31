@@ -15,3 +15,6 @@ dist/
 # Private pictures for the animated screensaver
 figures.json
 golan-figures.json
+# Private model of the home for the "הבית" skin
+house.json
+golan-house*.json

@@ -74,6 +74,7 @@ An in-app player (Spotify Web API + Spotify Connect): Media → ספוטיפיי
 - APK only: the screen is locked to landscape and the Back button is disabled, so the app can't be closed by accident.
 - Settings → "מצב לילה אוטומטי" dims the screen between 23:00 and 06:00 (touches still work).
 - Settings → שומר מסך: a switch turns the automatic screensaver on/off, and chips choose after how long without a touch it opens (1/2/5/10/30 minutes, default 2). "הצג עכשיו" opens it at once.
+- Settings → עיצוב: the look of every screen but Settings. "קלאסי" is the default. "הבית" is built around a rendered model of the home in which the balcony light and the shutter show their real state (tap them to work them); day / evening follows the sun of the city in תזמונים. The shared screens take their colours and fonts from the skin's variables in `src/styles.css`; its own home, lights and shutter screens are in `src/house/`. The model file (`house.json`, format in `src/house/pack.js`) shows our real home, so it is never in this repo: the tablet downloads it from the family's server (`server/photos/install.sh <host> house.json`), or it is chosen there with "טען מקובץ". Without it the classic look stays.
 
 ## Android APK
 - Built by `.github/workflows/android.yml` on every push to `main` and every PR that touches `app/`, or manually (Actions → Build Android APK → Run workflow).

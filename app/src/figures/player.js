@@ -93,10 +93,12 @@ export function createPlayer({ root, canvas, dimEl, shadows, parts }) {
       const C = hold(el.clock, screenBox(el.clock), '0 100%');
       const D = el.digits.map((d) => hold(d, () => ({ x: d.offsetLeft, y: 0, w: d.offsetWidth, h: d.offsetHeight })));
       const plan = clockPlan(el.digits.map((d) => d.textContent)); if (!plan) return;
+      // The clock comes to them: down to where they reach it, and to the middle when it stands at the right edge.
+      const home = { x: C.x, y: C.y }; C.x = Math.min(C.x, 540); const up = 480 - (C.y + C.h);
       const [one, two] = plan.swaps.map((p) => p.map((i) => D[i])), F = plan.flip === null ? null : D[plan.flip], BIG = 1.5;
       enter(him, 1420, { h: 440 }); enter(her, -500, { h: 440 });
       const right = C.x + C.w * BIG + reach(him) + 6, left = C.x - reach(him) - 6;
-      slide(C, { s: BIG, dy: -96 }, 900, my, back).catch(quiet);
+      slide(C, { s: BIG, dx: C.x - home.x, dy: up }, 900, my, back).catch(quiet);
       await walk(him, right, my, 190); await stop(him, my); await wait(700, my); // looks around first
       await pose(him, 'push', my, 240);
       await Promise.all([swap(...one, my), nudge(him, my)]); await wait(260, my);
@@ -120,7 +122,7 @@ export function createPlayer({ root, canvas, dimEl, shadows, parts }) {
       const last = D[3]; await slide(last, { r: 13 }, 160, my); await wait(450, my); // one digit is still crooked
       await slide(her, { k: 0.8 }, 260, my); await slide(last, { r: 0 }, 260, my, back); await slide(her, { k: 0 }, 260, my);
       await stop(her, my, 'stand'); await wait(250, my); await stop(her, my, 'lean'); await wait(1900, my);
-      await stop(her, my, 'stand', 1); slide(C, { s: 1, dy: 0 }, 900, my).catch(quiet); await walk(her, 1520, my, 250);
+      await stop(her, my, 'stand', 1); slide(C, { s: 1, dx: 0, dy: 0 }, 900, my).catch(quiet); await walk(her, 1520, my, 250);
     },
     async push(my, el) { // he pushes the scenes panel off the screen, she brings it back
       const P = hold(el.panel, screenBox(el.panel)), R = P.x + P.w;

@@ -1,7 +1,7 @@
 import { defaultScenes } from './scenes.js';
 import { DEFAULT_QUOTES } from './quotes.js';
 import { DEFAULT_CITY, DEFAULT_SCHEDULES } from './schedule.js';
-export const AMBER = '#f0a04b';
+export const AMBER = 'var(--amber)'; // colours are per skin: styles.css
 // Devices marked hidden in Settings → ניהול התקנים stay configured (and still follow scenes) but aren't shown.
 export const shown = (list) => (list || []).filter((x) => !x.hidden);
 export const PHOTOS = [
@@ -79,6 +79,9 @@ export const DEFAULTS = {
   quotes: DEFAULT_QUOTES,
   // Automatic schedules (Settings → תזמונים): scenes or all shades at a time / sunrise / sunset. All off by default.
   schedules: DEFAULT_SCHEDULES, city: DEFAULT_CITY,
+  // Skin of all screens but Settings: 'classic' or 'house' (house/). house = which light / shutter are the ones in the
+  // model (null: found by name).
+  skin: 'classic', house: { light: null, shade: null },
   startScreen: 'home', heroPhoto: 'bay', navLabels: true,
   admin: { pinHash: '' }, net: { prefix: '10.100.102' },
   // Spotify app's Client ID (not a secret) and the remembered playback device name. Tokens live in their own key (spotify.js).

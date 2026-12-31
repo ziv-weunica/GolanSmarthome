@@ -2,6 +2,7 @@
 // Drops the old server fields (ha, entity, liveCams); adds Shelly fields with defaults. Callers merge the result over DEFAULTS.
 import { sanitizeQuotes } from './quotes.js';
 import { sanitizePhotos } from './photos.js';
+import { SKINS, sanitizeHouse } from './house/rules.js';
 import { normMac } from './shelly.js';
 import { sanitizeScenes } from './scenes.js';
 import { CITIES, sanitizeSchedules } from './schedule.js';
@@ -35,6 +36,8 @@ export function migrate(saved) {
   if ('nuki' in s && (!s.nuki || typeof s.nuki !== 'object' || typeof s.nuki.lockId !== 'string')) delete s.nuki;
   if ('photos' in s) { const p = sanitizePhotos(s.photos); if (p) s.photos = p; else delete s.photos; }
   if ('schedules' in s) { const r = sanitizeSchedules(s.schedules); if (r) s.schedules = r; else delete s.schedules; }
+  if ('skin' in s && !SKINS.some((k) => k[0] === s.skin)) delete s.skin;
+  if ('house' in s) { const h = sanitizeHouse(s.house); if (h) s.house = h; else delete s.house; }
   if ('city' in s && !CITIES.some((c) => c[0] === s.city)) delete s.city;
   return s;
 }

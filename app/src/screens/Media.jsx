@@ -5,6 +5,7 @@ import { SpotifyNowPlaying, SpotifyPanel, useSpotify } from './Spotify.jsx';
 import { control } from '../spotify.js';
 
 const pauseSpotify = () => control('pause');
+import { pictureSrc } from '../house/HouseModel.jsx';
 import { isNative } from '../kiosk.js';
 import { useHome } from '../store.jsx';
 import { STATIONS, AMBER } from '../data.js';
@@ -41,7 +42,7 @@ export function Equalizer({ active, height = 52, bars = EQ_BARS, gap = 4, width 
     <div aria-hidden style={{ display: 'flex', alignItems: 'flex-end', gap, height, width, direction: 'ltr' }}>
       {bars.map((b, i) => (
         <span key={i} style={{ flex: 1, minWidth: 2, height: `${Math.round(b.h * 100)}%`, display: 'flex', alignItems: 'flex-end' }}>
-          <span style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(0deg,#f0a04b,#f6c38a)', transformOrigin: 'bottom',
+          <span style={{ width: '100%', height: '100%', borderRadius: 2, background: 'linear-gradient(0deg,var(--amber),var(--amber2))', transformOrigin: 'bottom',
             transform: active ? undefined : 'scaleY(.07)', opacity: active ? 0.95 : 0.45, transition: 'transform .5s ease, opacity .5s ease',
             animation: active ? `eq ${b.dur}s ease-in-out ${b.delay}s infinite alternate` : 'none' }} />
         </span>))}
@@ -72,41 +73,41 @@ function RadioTab({ item, sounding, playStation, stations }) {
     const fav = isFav(r);
     return (
       <div key={r.id} role="button" onClick={() => playStation(r)} style={{ ...item(on), flex: 'none', height: 68, borderRadius: 18, padding: '0 14px 0 8px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'right' }}>
-        <span style={{ position: 'relative', width: 44, height: 44, flex: 'none', borderRadius: 12, overflow: 'hidden', background: '#2a2420', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>
+        <span style={{ position: 'relative', width: 44, height: 44, flex: 'none', borderRadius: 12, overflow: 'hidden', background: 'var(--raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: serif, fontSize: 20, color: AMBER }}>
           {on && sounding ? <Equalizer active height={20} bars={MINI_BARS} gap={2} width={20} />
             : <>{r.name[0]}{r.logo && <img src={r.logo} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }} />}</>}
         </span>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 17, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-          <span style={{ fontSize: 13, color: '#a89c8f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.genre || (r.freq ? '' : 'רדיו')}</span>
+          <span style={{ fontSize: 13, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.genre || (r.freq ? '' : 'רדיו')}</span>
         </span>
-        {r.freq && <span style={{ fontFamily: mono, fontSize: 14, color: '#d9cfc4', direction: 'ltr' }}>{r.freq}</span>}
-        <button title={fav ? 'הסר ממועדפים' : 'הוסף למועדפים'} onClick={(e) => { e.stopPropagation(); toggleFav(r); }} style={{ width: 44, height: 44, flex: 'none', border: 0, borderRadius: 12, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? AMBER : '#8d8177' }}>
+        {r.freq && <span style={{ fontFamily: mono, fontSize: 14, color: 'var(--soft)', direction: 'ltr' }}>{r.freq}</span>}
+        <button title={fav ? 'הסר ממועדפים' : 'הוסף למועדפים'} onClick={(e) => { e.stopPropagation(); toggleFav(r); }} style={{ width: 44, height: 44, flex: 'none', border: 0, borderRadius: 12, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: fav ? AMBER : 'var(--faint)' }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill={fav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={STAR} /></svg>
         </button>
       </div>);
   };
-  const head = (t, extra) => <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, color: '#a89c8f', marginTop: 4 }}><span>{t}</span>{extra}</div>;
+  const head = (t, extra) => <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14, color: 'var(--muted)', marginTop: 4 }}><span>{t}</span>{extra}</div>;
   const F = favs.filter(match), R = rest.filter(match);
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש תחנה…" style={{ flex: 'none', height: 42, borderRadius: 14, border: '1px solid rgba(255,240,225,.12)', background: '#1f1b18', color: '#f4ede4', padding: '0 14px', font: 'inherit', fontSize: 15 }} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש תחנה…" style={{ flex: 'none', height: 42, borderRadius: 14, border: '1px solid rgba(var(--line-c),.12)', background: 'var(--panel)', color: 'var(--text)', padding: '0 14px', font: 'inherit', fontSize: 15 }} />
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {head('מועדפים')}
-        {F.length ? F.map(row) : <span style={{ fontSize: 14, color: '#8d8177' }}>{q ? 'אין התאמה במועדפים' : 'סמנו ★ ליד תחנה כדי להוסיף אותה לכאן'}</span>}
+        {F.length ? F.map(row) : <span style={{ fontSize: 14, color: 'var(--faint)' }}>{q ? 'אין התאמה במועדפים' : 'סמנו ★ ליד תחנה כדי להוסיף אותה לכאן'}</span>}
         {head('כל התחנות בישראל', stations.state === 'error' && <button onClick={stations.reload} style={{ border: 0, background: 'transparent', color: AMBER, cursor: 'pointer', fontSize: 14 }}>נסה שוב</button>)}
-        {stations.state === 'loading' && !stations.list.length ? <span style={{ fontSize: 14, color: '#8d8177' }}>טוען תחנות…</span>
-          : stations.state === 'error' && !stations.list.length ? <span style={{ fontSize: 14, color: '#8d8177' }}>לא ניתן לטעון את רשימת התחנות כרגע (צריך חיבור לאינטרנט).</span>
-          : R.length ? R.map(row) : <span style={{ fontSize: 14, color: '#8d8177' }}>אין תחנות נוספות{q ? ' שמתאימות לחיפוש' : ''}</span>}
-        <span style={{ fontSize: 12, color: '#6b625a', marginTop: 6 }}>רשימת התחנות: Radio Browser (radio-browser.info), מתעדכנת פעם ביום</span>
+        {stations.state === 'loading' && !stations.list.length ? <span style={{ fontSize: 14, color: 'var(--faint)' }}>טוען תחנות…</span>
+          : stations.state === 'error' && !stations.list.length ? <span style={{ fontSize: 14, color: 'var(--faint)' }}>לא ניתן לטעון את רשימת התחנות כרגע (צריך חיבור לאינטרנט).</span>
+          : R.length ? R.map(row) : <span style={{ fontSize: 14, color: 'var(--faint)' }}>אין תחנות נוספות{q ? ' שמתאימות לחיפוש' : ''}</span>}
+        <span style={{ fontSize: 12, color: 'var(--fainter)', marginTop: 6 }}>רשימת התחנות: Radio Browser (radio-browser.info), מתעדכנת פעם ביום</span>
       </div>
     </div>);
 }
 
-const round = { borderRadius: '50%', border: '1px solid rgba(255,240,225,.25)', background: 'rgba(20,17,15,.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const round = { borderRadius: '50%', border: '1px solid rgba(var(--line-c),.25)', background: 'rgba(var(--shade-c),.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
 export default function Media() {
-  const { s, A, radio } = useHome();
+  const { s, A, radio, house, skin } = useHome();
   const info = npInfo(s.np);
   const isRadio = s.np.kind === 'radio';
   const isTv = s.np.kind === 'tv' && !!s.np.url;
@@ -142,12 +143,12 @@ export default function Media() {
   const controls = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
       <button onClick={() => step(-1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-10-7z" /></svg></button>
-      <button onClick={() => A.setPlaying(!s.playing)} style={{ width: 72, height: 72, borderRadius: '50%', border: 0, background: AMBER, color: '#14110f', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d={s.playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg></button>
+      <button onClick={() => A.setPlaying(!s.playing)} style={{ width: 72, height: 72, borderRadius: '50%', border: 0, background: AMBER, color: 'var(--on-amber)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d={s.playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} /></svg></button>
       <button onClick={() => step(1)} style={{ ...round, width: 52, height: 52 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10-7z" /></svg></button>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, marginRight: 10 }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6" /></svg>
-        <div style={{ position: 'relative', flex: 1, height: 8, borderRadius: 4, background: 'rgba(255,240,225,.2)' }}>
-          <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: s.volume + '%', borderRadius: 4, background: '#f4ede4' }} />
+        <div style={{ position: 'relative', flex: 1, height: 8, borderRadius: 4, background: 'rgba(var(--line-c),.2)' }}>
+          <div style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: s.volume + '%', borderRadius: 4, background: 'var(--text)' }} />
           <Range value={s.volume} onChange={A.setVolume} />
         </div>
       </div>
@@ -156,12 +157,12 @@ export default function Media() {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,65fr) minmax(0,35fr)', gap: 18 }}>
       {s.mediaTab === 'spotify' ? <SpotifyNowPlaying sx={sx} /> : isTv ? <div style={{ display: 'flex', minHeight: 0 }}><TvPanel np={channels.logos[s.np.id] ? { ...s.np, logo: channels.logos[s.np.id] } : s.np} playing={s.playing} volume={s.volume} label={s.playing ? 'שידור חי · ' : 'מושהה · '} controls={controls} /></div> : (
-      <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <img src={`${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 18%' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,.1) 0%,rgba(20,17,15,.55) 45%,rgba(20,17,15,.96) 100%)' }} />
+      <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: 'var(--raised)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+        <img src={skin === 'house' ? pictureSrc(house.pack, 'living') : `${import.meta.env.BASE_URL}assets/family-sunset.jpeg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: skin === 'house' ? '50% 0%' : '50% 18%' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(var(--shade-c),.1) 0%,rgba(var(--shade-c),.55) 45%,rgba(var(--shade-c),.96) 100%)' }} />
         <div style={{ position: 'relative', padding: 28, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <span style={{ fontSize: 13, letterSpacing: '.12em', color: '#f6c38a' }}>{stateLabel}{info.kind}</span>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 44, lineHeight: 1.05 }}>{info.title}</h2><span style={{ fontSize: 16, color: '#e9dfd3' }}>{info.sub}</span></div>
+          <span style={{ fontSize: 13, letterSpacing: '.12em', color: 'var(--amber2)' }}>{stateLabel}{info.kind}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 44, lineHeight: 1.05 }}>{info.title}</h2><span style={{ fontSize: 16, color: 'var(--bright)' }}>{info.sub}</span></div>
           {isRadio && <Equalizer active={sounding} />}
           {controls}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

@@ -53,6 +53,12 @@ export function sunTimes(date, lat, lon) {
   return { sunrise: fromJulian(Jnoon - (Jset - Jnoon)), sunset: fromJulian(Jset) };
 }
 
+// Is it light outside now (between sunrise and sunset of the chosen city)?
+export function isDay(now, cityId = DEFAULT_CITY) {
+  const [, , lat, lon] = city(cityId), sun = sunTimes(now, lat, lon);
+  return !!sun && now >= sun.sunrise && now < sun.sunset;
+}
+
 const atMinute = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
 export const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 

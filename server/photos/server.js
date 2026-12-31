@@ -4,6 +4,7 @@
 //   POST /api/photos       upload one image, raw body       (family code)
 //   DELETE /api/photos/:id                                  (tablet key)
 //   GET  /api/figures      the couple's pictures for the animated screensaver (tablet key), from data/figures.json
+//   GET  /api/house        the model of the home for the tablet's "הבית" skin (tablet key), from data/house.json
 //   GET  /p/:id.jpg, /p/:id-s.jpg   the photo / a thumbnail. The id is 128 random bits and is only given
 //        out by the list, so it works as the key for that photo and <img> can load it directly.
 // Every upload is re-encoded: rotated upright, at most 1600 px, no metadata (so no GPS location).
@@ -95,9 +96,10 @@ export async function createApp({ dataDir, familyCode, tabletKey, maxPhotos = 20
       let by = ''; try { by = decodeURIComponent(req.headers['x-name'] || ''); } catch { /* bad encoding: no name */ }
       return json(201, view(await add(await readBody(req), by.trim().slice(0, 30))));
     }
-    if (path === '/api/figures' && m === 'GET') {
+    const pack = /^\/api\/(figures|house)$/.exec(path)?.[1];
+    if (pack && m === 'GET') {
       if (role(req) !== 'tablet') throw httpError(403, 'tablet key needed');
-      const parts = await readFile(join(dataDir, 'figures.json'), 'utf8').catch((e) => { if (e.code === 'ENOENT') throw httpError(404, 'no figures'); throw e; });
+      const parts = await readFile(join(dataDir, `${pack}.json`), 'utf8').catch((e) => { if (e.code === 'ENOENT') throw httpError(404, `no ${pack}`); throw e; });
       const v = createHash('sha256').update(parts).digest('hex').slice(0, 16);
       return json(200, new URL(req.url, 'http://x').searchParams.get('have') === v ? { v, same: true } : { v, parts: JSON.parse(parts) });
     }

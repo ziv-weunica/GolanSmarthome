@@ -27,6 +27,7 @@ export function cmdUrl(dev, kind, patch = {}) {
   if (!dev || !validIp(dev.ip)) return null;
   const base = `http://${dev.ip}`, id = chOf(dev.ch), g2 = Number(dev.gen) >= 2;
   if (kind === 'cover') {
+    if (patch.stop) return g2 ? `${base}/rpc/Cover.Stop?id=${id}` : `${base}/roller/${id}?go=stop`;
     const p = pct(patch.pos);
     return g2 ? `${base}/rpc/Cover.GoToPosition?id=${id}&pos=${p}` : `${base}/roller/${id}?go=to_pos&roller_pos=${p}`;
   }
