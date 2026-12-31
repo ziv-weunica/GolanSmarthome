@@ -56,6 +56,9 @@ export function useHomeTiles(now) {
   return { tiles, lockOpen, setLockOpen };
 }
 
+// Long names wrap and then end with …, so every scene card keeps the same size.
+const clamp = (n) => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: n, overflow: 'hidden', whiteSpace: 'normal', maxWidth: '100%' });
+
 export default function Home({ now }) {
   const { s, A, cloud } = useHome();
   const slides = useSlides(s, cloud);
@@ -66,7 +69,7 @@ export default function Home({ now }) {
   const dateStr = now.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
   const scenes = (s.scenes || []).filter((x) => x.show);
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.45fr 1fr', gridTemplateRows: 'minmax(0,1fr) 150px', gap: 18 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,1.45fr) minmax(0,1fr)', gridTemplateRows: 'minmax(0,1fr) 150px', gap: 18 }}>
       <div style={{ position: 'relative', borderRadius: 24, overflow: 'hidden', background: '#2a2420' }}>
         {slides.layers.map((p, k) => <img key={p.n} data-photo={p.id} src={p.src} alt="" decoding="sync" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: p.pos, animation: k ? 'photofade 2.5s ease' : 'none' }} />)}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(20,17,15,0) 35%,rgba(20,17,15,.88) 100%)' }} />
@@ -82,11 +85,11 @@ export default function Home({ now }) {
       <div data-fx="panel" style={{ borderRadius: 24, background: '#1f1b18', padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 500 }}>תרחישים</h3><span style={{ fontSize: 13, color: '#a89c8f' }}>הקשה אחת — כל הבית</span></div>
         {!scenes.length && <button onClick={() => A.go('settings')} style={{ flex: 1, borderRadius: 16, border: '1px dashed rgba(255,240,225,.18)', background: 'transparent', color: '#a89c8f', fontSize: 15, cursor: 'pointer' }}>אין תרחישים במסך הבית — מוסיפים בהגדרות ← תרחישים</button>}
-        {!!scenes.length && <div data-fx="cards" style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'grid', gridTemplateColumns: '1fr 1fr', gridAutoRows: `minmax(${scenes.length > 6 ? 88 : 0}px,1fr)`, gap: 10 }}>
+        {!!scenes.length && <div data-fx="cards" style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gridAutoRows: `minmax(${scenes.length > 6 ? 88 : 0}px,1fr)`, gap: 10 }}>
           {scenes.map((sc) => { const on = s.scene === sc.id; return (
-            <button key={sc.id} data-fx="card" onClick={() => A.runScene(sc.id)} style={{ borderRadius: 16, border: `1px solid ${on ? AMBER : 'transparent'}`, background: on ? AMBER : '#2a2420', padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', transition: 'all .2s' }}>
-              <span style={{ fontSize: 17, fontWeight: 500, color: on ? '#14110f' : '#f4ede4' }}>{sc.name}</span>
-              <span style={{ fontSize: 13, color: on ? '#3d2a16' : '#a89c8f' }}>{sc.desc || sceneSummary(sc)}</span>
+            <button key={sc.id} data-fx="card" onClick={() => A.runScene(sc.id)} style={{ minWidth: 0, borderRadius: 16, border: `1px solid ${on ? AMBER : 'transparent'}`, background: on ? AMBER : '#2a2420', padding: '14px 16px', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', cursor: 'pointer', transition: 'all .2s' }}>
+              <span style={{ ...clamp(scenes.length > 6 ? 1 : 2), fontSize: 17, fontWeight: 500, color: on ? '#14110f' : '#f4ede4' }}>{sc.name}</span>
+              <span style={{ ...clamp(scenes.length > 6 ? 1 : 2), fontSize: 13, color: on ? '#3d2a16' : '#a89c8f' }}>{sc.desc || sceneSummary(sc)}</span>
             </button>); })}
         </div>}
       </div>

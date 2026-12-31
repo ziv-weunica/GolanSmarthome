@@ -78,8 +78,8 @@ An in-app player (Spotify Web API + Spotify Connect): Media → ספוטיפיי
 
 ## Android APK
 - Built by `.github/workflows/android.yml` on every push to `main` and every PR that touches `app/`, or manually (Actions → Build Android APK → Run workflow).
-- A **release** APK (not debug): minified and resource-shrunk with R8, signed, with a version per build (`1.0.<run number>`, versionCode = run number, so a newer APK installs over an older one).
-- Download: open the workflow run → Artifacts → `golan-smart-home-apk` (a zip with `golan-smart-home-1.0.N.apk`; the run's summary shows its size). Copy it to the tablet and install it (allow "install unknown apps" for the file manager/browser you use).
+- A **release** APK (not debug): minified and resource-shrunk with R8, signed, with a version per build (`2.0.<run number>`, versionCode = run number, so a newer APK installs over an older one).
+- Download: open the workflow run → Artifacts → `golan-smart-home-apk` (a zip with `golan-smart-home-2.0.N.apk`; the run's summary shows its size). Copy it to the tablet and install it (allow "install unknown apps" for the file manager/browser you use).
 - Signing key: two repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64` (the PKCS12 keystore, base64; key alias `golan`) and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of the keystore: an APK signed with another key can't update the installed app (uninstall first). Without the secrets the workflow signs with a one-off key and shows a warning.
 - Moving from the old debug APK (or from a one-off key) to a release APK signed with the permanent key: uninstall the old app once (Android refuses an update signed with a different key). Settings stored in the app (devices, scenes, PIN) are lost by the uninstall.
 - Capacitor is installed only in CI, so `package.json` and the web build/GitHub Pages are unchanged. The `android/` project is generated fresh on each build (it is git-ignored); native kiosk tweaks live in `native/android/` and are copied in by the workflow.
